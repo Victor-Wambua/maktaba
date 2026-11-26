@@ -61,7 +61,9 @@ export function overdueByClass(db: Db, today: string): OverdueGroup[] {
     groups.set(key, g);
   }
   // Staff and community members have no class: list them after the classes.
-  return [...groups.values()].sort((a, b) => Number(a.className === 'No class') - Number(b.className === 'No class'));
+  return [...groups.values()].sort(
+    (a, b) => Number(a.className === 'No class') - Number(b.className === 'No class'),
+  );
 }
 
 // ---- Popularity and activity ---------------------------------------------------------------------------------
