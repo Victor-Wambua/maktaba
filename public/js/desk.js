@@ -111,13 +111,13 @@
   document.body.addEventListener('htmx:timeout', networkProblem);
   document.body.addEventListener('htmx:responseError', networkProblem);
 
-  // Esc = next member.
+  // Esc = next member. Only the desk has a member to clear; the shelf-check page has no such button.
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      var clear = document.getElementById('clear-btn');
-      if (clear) clear.click();
-      focusScan();
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('clear-btn') && window.htmx) {
+      window.htmx.ajax('POST', '/desk/clear', { target: '#desk-panel', swap: 'outerHTML' });
     }
+    focusScan();
   });
 
   // A scanner types into whatever has focus, so never leave focus lost on blank page areas.
