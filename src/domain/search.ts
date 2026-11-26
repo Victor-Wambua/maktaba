@@ -44,7 +44,8 @@ export function editDistance(a: string, b: string, max = 3): number {
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
       let v = Math.min((prev[j] ?? 0) + 1, (cur[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, (prev2[j - 2] ?? 0) + 1);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        v = Math.min(v, (prev2[j - 2] ?? 0) + 1);
       cur[j] = v;
       if (v < rowMin) rowMin = v;
     }
@@ -64,7 +65,8 @@ function runMatch(db: Db, match: string, limit: number): SearchHit[] {
     `${HIT_SQL}, bm25(books_fts, 10.0, 5.0, 2.0, 8.0) AS rank
      FROM books_fts JOIN books b ON b.id = books_fts.rowid
      WHERE books_fts MATCH ? ORDER BY rank, b.title LIMIT ?`,
-    match, limit,
+    match,
+    limit,
   );
 }
 
@@ -82,7 +84,14 @@ function nearTerms(db: Db, token: string): string[] {
 }
 
 function hasTermWithPrefix(db: Db, token: string): boolean {
-  return get(db, 'SELECT 1 FROM books_vocab WHERE term >= ? AND term < ? LIMIT 1', token, `${token}￿`) !== undefined;
+  return (
+    get(
+      db,
+      'SELECT 1 FROM books_vocab WHERE term >= ? AND term < ? LIMIT 1',
+      token,
+      `${token}￿`,
+    ) !== undefined
+  );
 }
 
 /**
@@ -98,7 +107,11 @@ export function searchBooks(db: Db, query: string, limit = 30): SearchResult {
 
   const isbn = parseIsbn(q);
   if (isbn.ok) {
-    const hit = get<SearchHit>(db, `${HIT_SQL}, 0 AS rank FROM books b WHERE b.isbn13 = ?`, isbn.isbn13);
+    const hit = get<SearchHit>(
+      db,
+      `${HIT_SQL}, 0 AS rank FROM books b WHERE b.isbn13 = ?`,
+      isbn.isbn13,
+    );
     return { hits: hit ? [hit] : [], mode: hit ? 'isbn' : 'none', corrected: null };
   }
 
@@ -115,10 +128,14 @@ export function searchBooks(db: Db, query: string, limit = 30): SearchResult {
     return { original: t, options: near, prefix: false };
   });
   if (fixed.some((f) => f.options.length > 0 && !f.prefix)) {
-    const groups = fixed.filter((f) => f.options.length > 0).map((f) => `(${f.options.map((o) => (f.prefix ? `${quote(o)}*` : quote(o))).join(' OR ')})`);
+    const groups = fixed
+      .filter((f) => f.options.length > 0)
+      .map((f) => `(${f.options.map((o) => (f.prefix ? `${quote(o)}*` : quote(o))).join(' OR ')})`);
     const fuzzy = runMatch(db, groups.join(' AND '), limit);
     if (fuzzy.length > 0) {
-      const corrected = fixed.map((f) => (f.prefix ? f.original : (f.options[0] ?? f.original))).join(' ');
+      const corrected = fixed
+        .map((f) => (f.prefix ? f.original : (f.options[0] ?? f.original)))
+        .join(' ');
       return { hits: fuzzy, mode: 'fuzzy', corrected };
     }
   }
@@ -131,5 +148,10 @@ export function searchBooks(db: Db, query: string, limit = 30): SearchResult {
 }
 
 export function browseBooks(db: Db, limit: number, offset: number): SearchHit[] {
-  return all<SearchHit>(db, `${HIT_SQL}, 0 AS rank FROM books b ORDER BY b.title COLLATE NOCASE LIMIT ? OFFSET ?`, limit, offset);
+  return all<SearchHit>(
+    db,
+    `${HIT_SQL}, 0 AS rank FROM books b ORDER BY b.title COLLATE NOCASE LIMIT ? OFFSET ?`,
+    limit,
+    offset,
+  );
 }

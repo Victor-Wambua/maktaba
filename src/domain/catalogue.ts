@@ -79,7 +79,8 @@ export interface CleanBook {
 export function cleanBookInput(input: BookInput): CleanBook {
   const title = clean(input.title);
   if (!title) throw new RuleError('title_required', 'A title is required.');
-  if (title.length > 300) throw new RuleError('title_long', 'The title is too long (300 characters at most).');
+  if (title.length > 300)
+    throw new RuleError('title_long', 'The title is too long (300 characters at most).');
   let isbn13: string | null = null;
   const rawIsbn = clean(input.isbn);
   if (rawIsbn) {
@@ -115,13 +116,24 @@ export function createBook(ctx: Ctx, input: BookInput): number {
   const b = cleanBookInput(input);
   return tx(ctx.db, () => {
     if (b.isbn13 && findBookByIsbn(ctx.db, b.isbn13)) {
-      throw new RuleError('duplicate_isbn', 'A book with this ISBN is already in the catalogue. Add a copy to it instead.');
+      throw new RuleError(
+        'duplicate_isbn',
+        'A book with this ISBN is already in the catalogue. Add a copy to it instead.',
+      );
     }
     const { id } = run(
       ctx.db,
       `INSERT INTO books(title, authors, isbn13, publisher, year, subjects, language, description, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      b.title, b.authors, b.isbn13, b.publisher, b.year, b.subjects, b.language, b.description, ctx.today,
+      b.title,
+      b.authors,
+      b.isbn13,
+      b.publisher,
+      b.year,
+      b.subjects,
+      b.language,
+      b.description,
+      ctx.today,
     );
     audit(ctx, 'book.create', 'book', id, { title: b.title, isbn13: b.isbn13 });
     return id;
@@ -134,12 +146,21 @@ export function updateBook(ctx: Ctx, id: number, input: BookInput): void {
     if (!getBook(ctx.db, id)) throw new RuleError('not_found', 'Book not found.');
     if (b.isbn13) {
       const other = findBookByIsbn(ctx.db, b.isbn13);
-      if (other && other.id !== id) throw new RuleError('duplicate_isbn', 'Another book already uses this ISBN.');
+      if (other && other.id !== id)
+        throw new RuleError('duplicate_isbn', 'Another book already uses this ISBN.');
     }
     run(
       ctx.db,
       `UPDATE books SET title=?, authors=?, isbn13=?, publisher=?, year=?, subjects=?, language=?, description=? WHERE id=?`,
-      b.title, b.authors, b.isbn13, b.publisher, b.year, b.subjects, b.language, b.description, id,
+      b.title,
+      b.authors,
+      b.isbn13,
+      b.publisher,
+      b.year,
+      b.subjects,
+      b.language,
+      b.description,
+      id,
     );
     audit(ctx, 'book.update', 'book', id, { title: b.title });
   });
@@ -160,11 +181,14 @@ export function copyByBarcode(db: Db, barcode: string): Copy | undefined {
 /** Adds physical copies, each with its own accession number and barcode. Returns the new copy ids. */
 export function addCopies(ctx: Ctx, bookId: number, input: CopyInput = {}): number[] {
   const count = input.count ?? 1;
-  if (!Number.isInteger(count) || count < 1 || count > 100) throw new RuleError('count_invalid', 'Add between 1 and 100 copies at a time.');
+  if (!Number.isInteger(count) || count < 1 || count > 100)
+    throw new RuleError('count_invalid', 'Add between 1 and 100 copies at a time.');
   const condition = input.condition ?? 'new';
-  if (!CONDITIONS.includes(condition)) throw new RuleError('condition_invalid', 'Unknown condition.');
+  if (!CONDITIONS.includes(condition))
+    throw new RuleError('condition_invalid', 'Unknown condition.');
   const price = input.priceKes ?? null;
-  if (price !== null && (!Number.isInteger(price) || price < 0)) throw new RuleError('price_invalid', 'Price must be a whole number of shillings.');
+  if (price !== null && (!Number.isInteger(price) || price < 0))
+    throw new RuleError('price_invalid', 'Price must be a whole number of shillings.');
   return tx(ctx.db, () => {
     if (!getBook(ctx.db, bookId)) throw new RuleError('not_found', 'Book not found.');
     const ids: number[] = [];
@@ -174,7 +198,14 @@ export function addCopies(ctx: Ctx, bookId: number, input: CopyInput = {}): numb
         ctx.db,
         `INSERT INTO copies(id, book_id, accession_no, barcode, condition, location, status, price_kes, acquired_on)
          VALUES (?, ?, ?, ?, ?, ?, 'available', ?, ?)`,
-        next, bookId, accessionNo(next), copyBarcode(next), condition, clean(input.location), price, ctx.today,
+        next,
+        bookId,
+        accessionNo(next),
+        copyBarcode(next),
+        condition,
+        clean(input.location),
+        price,
+        ctx.today,
       );
       ids.push(id);
       audit(ctx, 'copy.add', 'copy', id, { bookId, barcode: copyBarcode(id) });
@@ -185,10 +216,15 @@ export function addCopies(ctx: Ctx, bookId: number, input: CopyInput = {}): numb
   });
 }
 
-export function updateCopy(ctx: Ctx, id: number, patch: { condition?: Condition; location?: string }): void {
+export function updateCopy(
+  ctx: Ctx,
+  id: number,
+  patch: { condition?: Condition; location?: string },
+): void {
   const copy = getCopy(ctx.db, id);
   if (!copy) throw new RuleError('not_found', 'Copy not found.');
-  if (patch.condition && !CONDITIONS.includes(patch.condition)) throw new RuleError('condition_invalid', 'Unknown condition.');
+  if (patch.condition && !CONDITIONS.includes(patch.condition))
+    throw new RuleError('condition_invalid', 'Unknown condition.');
   run(
     ctx.db,
     'UPDATE copies SET condition = ?, location = ? WHERE id = ?',
@@ -203,9 +239,12 @@ export function updateCopy(ctx: Ctx, id: number, patch: { condition?: Condition;
 export function withdrawCopy(ctx: Ctx, id: number, reason: string): void {
   const copy = getCopy(ctx.db, id);
   if (!copy) throw new RuleError('not_found', 'Copy not found.');
-  if (copy.status === 'on_loan') throw new RuleError('copy_on_loan', 'Return the copy before withdrawing it.');
-  if (copy.status === 'on_hold') throw new RuleError('copy_on_hold', 'Cancel the reservation that is holding this copy first.');
-  if (!reason.trim()) throw new RuleError('reason_required', 'Say why the copy is being withdrawn.');
+  if (copy.status === 'on_loan')
+    throw new RuleError('copy_on_loan', 'Return the copy before withdrawing it.');
+  if (copy.status === 'on_hold')
+    throw new RuleError('copy_on_hold', 'Cancel the reservation that is holding this copy first.');
+  if (!reason.trim())
+    throw new RuleError('reason_required', 'Say why the copy is being withdrawn.');
   run(ctx.db, "UPDATE copies SET status = 'withdrawn' WHERE id = ?", id);
   audit(ctx, 'copy.withdraw', 'copy', id, { reason: reason.trim() });
 }

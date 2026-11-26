@@ -1,6 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isbn10CheckDigit, isbn13CheckDigit, isbn10To13, isbn13To10, parseIsbn, stripIsbn } from '../src/domain/isbn.ts';
+import {
+  isbn10CheckDigit,
+  isbn13CheckDigit,
+  isbn10To13,
+  isbn13To10,
+  parseIsbn,
+  stripIsbn,
+} from '../src/domain/isbn.ts';
 
 describe('ISBN validation', () => {
   const valid13: [string, string][] = [

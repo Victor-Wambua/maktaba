@@ -1,7 +1,22 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { addOpenDays, closedReason, computeDueDate, isOpenDay, nextOpenDay, openDaysBetween, type SchoolCalendar } from '../src/domain/calendar.ts';
-import { addDays, diffDays, formatDate, isIsoDate, isoWeekday, nairobiToday } from '../src/domain/dates.ts';
+import {
+  addOpenDays,
+  closedReason,
+  computeDueDate,
+  isOpenDay,
+  nextOpenDay,
+  openDaysBetween,
+  type SchoolCalendar,
+} from '../src/domain/calendar.ts';
+import {
+  addDays,
+  diffDays,
+  formatDate,
+  isIsoDate,
+  isoWeekday,
+  nairobiToday,
+} from '../src/domain/dates.ts';
 import { SAMPLE_CALENDAR as cal } from '../src/seed/sample-calendar.ts';
 
 describe('date helpers', () => {
@@ -48,7 +63,8 @@ describe('isOpenDay', () => {
     ['2026-12-01', false, 'December holiday'],
   ];
   for (const [date, open, label] of cases) {
-    it(`${date} is ${open ? 'open' : 'closed'} (${label})`, () => assert.equal(isOpenDay(cal, date), open));
+    it(`${date} is ${open ? 'open' : 'closed'} (${label})`, () =>
+      assert.equal(isOpenDay(cal, date), open));
   }
 
   it('reports why a day is closed', () => {
@@ -73,13 +89,19 @@ describe('isOpenDay', () => {
 });
 
 describe('nextOpenDay / addOpenDays / openDaysBetween', () => {
-  it('rolls a Saturday to Monday', () => assert.equal(nextOpenDay(cal, '2026-01-10'), '2026-01-12'));
+  it('rolls a Saturday to Monday', () =>
+    assert.equal(nextOpenDay(cal, '2026-01-10'), '2026-01-12'));
   it('keeps an open day', () => assert.equal(nextOpenDay(cal, '2026-01-12'), '2026-01-12'));
-  it('rolls from the holidays to the first day of the next term', () => assert.equal(nextOpenDay(cal, '2026-04-08'), '2026-04-27'));
-  it('returns null when the calendar has nothing further', () => assert.equal(nextOpenDay(cal, '2027-06-01'), null));
-  it('counts open days across half-term', () => assert.equal(addOpenDays(cal, '2026-02-13', 1), '2026-02-23'));
-  it('counts three open days across a weekend', () => assert.equal(addOpenDays(cal, '2026-01-15', 3), '2026-01-20'));
-  it('gives null when open days run out', () => assert.equal(addOpenDays(cal, '2027-03-30', 400), null));
+  it('rolls from the holidays to the first day of the next term', () =>
+    assert.equal(nextOpenDay(cal, '2026-04-08'), '2026-04-27'));
+  it('returns null when the calendar has nothing further', () =>
+    assert.equal(nextOpenDay(cal, '2027-06-01'), null));
+  it('counts open days across half-term', () =>
+    assert.equal(addOpenDays(cal, '2026-02-13', 1), '2026-02-23'));
+  it('counts three open days across a weekend', () =>
+    assert.equal(addOpenDays(cal, '2026-01-15', 3), '2026-01-20'));
+  it('gives null when open days run out', () =>
+    assert.equal(addOpenDays(cal, '2027-03-30', 400), null));
 
   const between: [string, string, number, string][] = [
     ['2026-01-12', '2026-01-12', 0, 'same day'],
@@ -92,25 +114,86 @@ describe('nextOpenDay / addOpenDays / openDaysBetween', () => {
     ['2026-10-30', '2027-01-04', 1, 'only the first day of the next term'],
   ];
   for (const [a, b, n, label] of between) {
-    it(`openDaysBetween(${a}, ${b}) = ${n} (${label})`, () => assert.equal(openDaysBetween(cal, a, b), n));
+    it(`openDaysBetween(${a}, ${b}) = ${n} (${label})`, () =>
+      assert.equal(openDaysBetween(cal, a, b), n));
   }
 });
 
 describe('computeDueDate', () => {
   const cases: { loaned: string; days: number; due: string; rolled: boolean; why: string }[] = [
-    { loaned: '2026-01-12', days: 14, due: '2026-01-26', rolled: false, why: 'ordinary Monday to Monday' },
+    {
+      loaned: '2026-01-12',
+      days: 14,
+      due: '2026-01-26',
+      rolled: false,
+      why: 'ordinary Monday to Monday',
+    },
     { loaned: '2026-01-14', days: 14, due: '2026-01-28', rolled: false, why: 'mid-week' },
-    { loaned: '2026-01-30', days: 14, due: '2026-02-13', rolled: false, why: 'Friday just before half-term' },
-    { loaned: '2026-02-02', days: 14, due: '2026-02-23', rolled: true, why: 'lands on half-term Monday, rolls to the Monday after' },
+    {
+      loaned: '2026-01-30',
+      days: 14,
+      due: '2026-02-13',
+      rolled: false,
+      why: 'Friday just before half-term',
+    },
+    {
+      loaned: '2026-02-02',
+      days: 14,
+      due: '2026-02-23',
+      rolled: true,
+      why: 'lands on half-term Monday, rolls to the Monday after',
+    },
     { loaned: '2026-02-04', days: 14, due: '2026-02-23', rolled: true, why: 'lands mid half-term' },
-    { loaned: '2026-03-20', days: 14, due: '2026-04-27', rolled: true, why: 'lands on Good Friday, rolls over the whole April holiday' },
-    { loaned: '2026-03-25', days: 14, due: '2026-04-27', rolled: true, why: 'lands in the April holiday' },
-    { loaned: '2026-05-18', days: 14, due: '2026-06-02', rolled: true, why: 'lands on Madaraka Day' },
+    {
+      loaned: '2026-03-20',
+      days: 14,
+      due: '2026-04-27',
+      rolled: true,
+      why: 'lands on Good Friday, rolls over the whole April holiday',
+    },
+    {
+      loaned: '2026-03-25',
+      days: 14,
+      due: '2026-04-27',
+      rolled: true,
+      why: 'lands in the April holiday',
+    },
+    {
+      loaned: '2026-05-18',
+      days: 14,
+      due: '2026-06-02',
+      rolled: true,
+      why: 'lands on Madaraka Day',
+    },
     { loaned: '2026-05-12', days: 4, due: '2026-05-18', rolled: true, why: 'lands on a Saturday' },
-    { loaned: '2026-07-29', days: 7, due: '2026-08-24', rolled: true, why: 'term 2 loan due in the August holiday' },
-    { loaned: '2026-10-19', days: 1, due: '2026-10-21', rolled: true, why: 'lands on Mashujaa Day' },
-    { loaned: '2026-10-23', days: 14, due: '2027-01-04', rolled: true, why: 'term 3 loan due in the long December holiday' },
-    { loaned: '2026-09-07', days: 28, due: '2026-10-05', rolled: false, why: 'teacher loan, 28 days' },
+    {
+      loaned: '2026-07-29',
+      days: 7,
+      due: '2026-08-24',
+      rolled: true,
+      why: 'term 2 loan due in the August holiday',
+    },
+    {
+      loaned: '2026-10-19',
+      days: 1,
+      due: '2026-10-21',
+      rolled: true,
+      why: 'lands on Mashujaa Day',
+    },
+    {
+      loaned: '2026-10-23',
+      days: 14,
+      due: '2027-01-04',
+      rolled: true,
+      why: 'term 3 loan due in the long December holiday',
+    },
+    {
+      loaned: '2026-09-07',
+      days: 28,
+      due: '2026-10-05',
+      rolled: false,
+      why: 'teacher loan, 28 days',
+    },
   ];
   for (const c of cases) {
     it(`${c.loaned} + ${c.days}d -> ${c.due} (${c.why})`, () => {

@@ -82,7 +82,13 @@ function quoteCell(value: string): string {
 export function toCsv(rows: (string | number | null)[][]): string {
   return (
     rows
-      .map((r) => r.map((c) => (c === null ? '' : typeof c === 'number' ? String(c) : quoteCell(guardCell(c)))).join(','))
+      .map((r) =>
+        r
+          .map((c) =>
+            c === null ? '' : typeof c === 'number' ? String(c) : quoteCell(guardCell(c)),
+          )
+          .join(','),
+      )
       .join('\r\n') + '\r\n'
   );
 }

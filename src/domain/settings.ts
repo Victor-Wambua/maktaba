@@ -28,7 +28,12 @@ export function getSetting(db: Db, key: string): string | undefined {
 }
 
 export function setSetting(db: Db, key: string, value: string): void {
-  run(db, 'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
+  run(
+    db,
+    'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    key,
+    value,
+  );
 }
 
 const int = (v: string | undefined, fallback: number) => {
@@ -67,16 +72,34 @@ export function loadCalendar(db: Db): SchoolCalendar {
     end: r.end_date,
   });
   return {
-    terms: all<{ name: string; start_date: string; end_date: string }>(db, 'SELECT name, start_date, end_date FROM terms ORDER BY start_date').map(span),
-    closures: all<{ name: string; start_date: string; end_date: string }>(db, 'SELECT name, start_date, end_date FROM closures ORDER BY start_date').map(span),
+    terms: all<{ name: string; start_date: string; end_date: string }>(
+      db,
+      'SELECT name, start_date, end_date FROM terms ORDER BY start_date',
+    ).map(span),
+    closures: all<{ name: string; start_date: string; end_date: string }>(
+      db,
+      'SELECT name, start_date, end_date FROM closures ORDER BY start_date',
+    ).map(span),
     openWeekdays: loadSettings(db).openWeekdays,
   };
 }
 
 export function loadMemberTypes(db: Db): MemberTypeRule[] {
-  return all<{ type: MemberTypeRule['type']; label: string; max_loans: number; loan_days: number; max_renewals: number }>(
+  return all<{
+    type: MemberTypeRule['type'];
+    label: string;
+    max_loans: number;
+    loan_days: number;
+    max_renewals: number;
+  }>(
     db,
     `SELECT type, label, max_loans, loan_days, max_renewals FROM member_types
      ORDER BY CASE type WHEN 'student' THEN 1 WHEN 'teacher' THEN 2 ELSE 3 END`,
-  ).map((r) => ({ type: r.type, label: r.label, maxLoans: r.max_loans, loanDays: r.loan_days, maxRenewals: r.max_renewals }));
+  ).map((r) => ({
+    type: r.type,
+    label: r.label,
+    maxLoans: r.max_loans,
+    loanDays: r.loan_days,
+    maxRenewals: r.max_renewals,
+  }));
 }

@@ -1,9 +1,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DisabledMetadataAdapter, FakeMetadataAdapter, OpenLibraryAdapter, mapOpenLibrary, metadataAdapterFor } from '../src/metadata/adapter.ts';
+import {
+  DisabledMetadataAdapter,
+  FakeMetadataAdapter,
+  OpenLibraryAdapter,
+  mapOpenLibrary,
+  metadataAdapterFor,
+} from '../src/metadata/adapter.ts';
 
-const fixture = JSON.parse(readFileSync(new URL('./fixtures/openlibrary-9780140449136.json', import.meta.url), 'utf8')) as unknown;
+const fixture = JSON.parse(
+  readFileSync(new URL('./fixtures/openlibrary-9780140449136.json', import.meta.url), 'utf8'),
+) as unknown;
 
 describe('metadata adapters', () => {
   it('is disabled by default and never answers', async () => {
@@ -38,7 +46,9 @@ describe('metadata adapters', () => {
   });
 
   it('joins a subtitle and parses the year from a long date', () => {
-    const m = mapOpenLibrary('9780306406157', { 'ISBN:9780306406157': { title: 'Main', subtitle: 'Sub', publish_date: 'March 5, 1999' } });
+    const m = mapOpenLibrary('9780306406157', {
+      'ISBN:9780306406157': { title: 'Main', subtitle: 'Sub', publish_date: 'March 5, 1999' },
+    });
     assert.equal(m?.title, 'Main: Sub');
     assert.equal(m?.year, 1999);
   });
@@ -52,7 +62,10 @@ describe('metadata adapters', () => {
     const m = await adapter.lookupByIsbn('9780140449136');
     assert.equal(m?.title, 'Crime and punishment');
     assert.equal(seen.length, 1);
-    assert.match(seen[0] as string, /^https:\/\/openlibrary\.org\/api\/books\?bibkeys=ISBN:9780140449136&/);
+    assert.match(
+      seen[0] as string,
+      /^https:\/\/openlibrary\.org\/api\/books\?bibkeys=ISBN:9780140449136&/,
+    );
   });
 
   it('the real adapter rejects invalid ISBNs without calling out, and survives failures', async () => {
@@ -69,7 +82,16 @@ describe('metadata adapters', () => {
   });
 
   it('the fake adapter answers from fixtures and records calls', async () => {
-    const fake = new FakeMetadataAdapter({ '9780140449136': { title: 'T', authors: 'A', publisher: 'P', year: 2000, subjects: '', language: 'English' } });
+    const fake = new FakeMetadataAdapter({
+      '9780140449136': {
+        title: 'T',
+        authors: 'A',
+        publisher: 'P',
+        year: 2000,
+        subjects: '',
+        language: 'English',
+      },
+    });
     assert.equal((await fake.lookupByIsbn('9780140449136'))?.title, 'T');
     assert.equal(await fake.lookupByIsbn('9780306406157'), null);
     assert.deepEqual(fake.calls, ['9780140449136', '9780306406157']);

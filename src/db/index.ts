@@ -47,7 +47,11 @@ export function all<T = Record<string, unknown>>(db: Db, sql: string, ...params:
   return (stmt(db, sql).all(...params) as object[]).map((r) => ({ ...r })) as T[];
 }
 
-export function get<T = Record<string, unknown>>(db: Db, sql: string, ...params: Param[]): T | undefined {
+export function get<T = Record<string, unknown>>(
+  db: Db,
+  sql: string,
+  ...params: Param[]
+): T | undefined {
   const row = stmt(db, sql).get(...params);
   return row === undefined ? undefined : ({ ...row } as T);
 }

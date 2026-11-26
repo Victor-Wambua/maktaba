@@ -8,7 +8,10 @@ export function formatKes(amount: number): string {
 
 /** Parses user input such as "50", "1,200" or "KES 50". Returns null if it is not a whole shilling amount. */
 export function parseKes(input: string): number | null {
-  const cleaned = input.trim().replace(/^kes\s*/i, '').replace(/,/g, '');
+  const cleaned = input
+    .trim()
+    .replace(/^kes\s*/i, '')
+    .replace(/,/g, '');
   if (!/^\d{1,9}$/.test(cleaned)) return null;
   return Number(cleaned);
 }

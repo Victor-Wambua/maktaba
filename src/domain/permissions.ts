@@ -41,7 +41,13 @@ const LIBRARIAN: Permission[] = [
   'inventory.run',
 ];
 
-const ADMIN: Permission[] = [...LIBRARIAN, 'fines.writeoff', 'settings.edit', 'users.manage', 'audit.view'];
+const ADMIN: Permission[] = [
+  ...LIBRARIAN,
+  'fines.writeoff',
+  'settings.edit',
+  'users.manage',
+  'audit.view',
+];
 
 const MATRIX: Record<Role, ReadonlySet<Permission>> = {
   assistant: new Set(ASSISTANT),

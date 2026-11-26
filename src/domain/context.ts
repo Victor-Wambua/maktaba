@@ -29,7 +29,13 @@ export class RuleError extends Error {
   }
 }
 
-export function audit(ctx: Ctx, action: string, entity: string, entityId: number | null, detail: Record<string, unknown> = {}): void {
+export function audit(
+  ctx: Ctx,
+  action: string,
+  entity: string,
+  entityId: number | null,
+  detail: Record<string, unknown> = {},
+): void {
   run(
     ctx.db,
     `INSERT INTO audit_log(at, business_date, user_id, username, action, entity, entity_id, detail)

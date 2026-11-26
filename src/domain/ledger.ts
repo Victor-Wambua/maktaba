@@ -57,21 +57,45 @@ export function listOutstandingFines(db: Db): FineWithTitle[] {
 }
 
 export function outstandingKes(db: Db, memberId: number): number {
-  return scalar(db, 'SELECT COALESCE(SUM(amount_kes - paid_kes - waived_kes), 0) FROM fines WHERE member_id = ?', memberId);
+  return scalar(
+    db,
+    'SELECT COALESCE(SUM(amount_kes - paid_kes - waived_kes), 0) FROM fines WHERE member_id = ?',
+    memberId,
+  );
 }
 
 export function createFine(
   ctx: Ctx,
-  f: { memberId: number; loanId: number | null; kind: 'overdue' | 'lost'; amountKes: number; daysCharged?: number; note?: string },
+  f: {
+    memberId: number;
+    loanId: number | null;
+    kind: 'overdue' | 'lost';
+    amountKes: number;
+    daysCharged?: number;
+    note?: string;
+  },
 ): number {
-  if (!Number.isInteger(f.amountKes) || f.amountKes < 0) throw new RuleError('amount_invalid', 'Fine amounts are whole shillings.');
+  if (!Number.isInteger(f.amountKes) || f.amountKes < 0)
+    throw new RuleError('amount_invalid', 'Fine amounts are whole shillings.');
   const { id } = run(
     ctx.db,
     `INSERT INTO fines(member_id, loan_id, kind, amount_kes, days_charged, note, created_on)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    f.memberId, f.loanId, f.kind, f.amountKes, f.daysCharged ?? 0, f.note ?? '', ctx.today,
+    f.memberId,
+    f.loanId,
+    f.kind,
+    f.amountKes,
+    f.daysCharged ?? 0,
+    f.note ?? '',
+    ctx.today,
   );
-  audit(ctx, 'fine.create', 'fine', id, { memberId: f.memberId, loanId: f.loanId, kind: f.kind, amountKes: f.amountKes, daysCharged: f.daysCharged ?? 0 });
+  audit(ctx, 'fine.create', 'fine', id, {
+    memberId: f.memberId,
+    loanId: f.loanId,
+    kind: f.kind,
+    amountKes: f.amountKes,
+    daysCharged: f.daysCharged ?? 0,
+  });
   return id;
 }
 
@@ -85,8 +109,10 @@ export function collectFine(ctx: Ctx, id: number, amountKes: number): void {
   assertCan(ctx.actor.role, 'fines.collect');
   tx(ctx.db, () => {
     const fine = requireFine(ctx, id);
-    if (!Number.isInteger(amountKes) || amountKes < 1) throw new RuleError('amount_invalid', 'Enter a whole number of shillings.');
-    if (amountKes > balanceOf(fine)) throw new RuleError('amount_too_high', `Only KES ${balanceOf(fine)} is owed on this fine.`);
+    if (!Number.isInteger(amountKes) || amountKes < 1)
+      throw new RuleError('amount_invalid', 'Enter a whole number of shillings.');
+    if (amountKes > balanceOf(fine))
+      throw new RuleError('amount_too_high', `Only KES ${balanceOf(fine)} is owed on this fine.`);
     run(ctx.db, 'UPDATE fines SET paid_kes = paid_kes + ? WHERE id = ?', amountKes, id);
     audit(ctx, 'fine.paid', 'fine', id, { memberId: fine.member_id, amountKes });
   });
@@ -96,13 +122,21 @@ export function collectFine(ctx: Ctx, id: number, amountKes: number): void {
 export function waiveFine(ctx: Ctx, id: number, amountKes: number, reason: string): void {
   assertCan(ctx.actor.role, 'fines.waive');
   const why = reason.trim();
-  if (why.length < 3) throw new RuleError('reason_required', 'A reason is required to waive a fine.');
+  if (why.length < 3)
+    throw new RuleError('reason_required', 'A reason is required to waive a fine.');
   tx(ctx.db, () => {
     const fine = requireFine(ctx, id);
-    if (!Number.isInteger(amountKes) || amountKes < 1) throw new RuleError('amount_invalid', 'Enter a whole number of shillings.');
-    if (amountKes > balanceOf(fine)) throw new RuleError('amount_too_high', `Only KES ${balanceOf(fine)} is owed on this fine.`);
+    if (!Number.isInteger(amountKes) || amountKes < 1)
+      throw new RuleError('amount_invalid', 'Enter a whole number of shillings.');
+    if (amountKes > balanceOf(fine))
+      throw new RuleError('amount_too_high', `Only KES ${balanceOf(fine)} is owed on this fine.`);
     run(ctx.db, 'UPDATE fines SET waived_kes = waived_kes + ? WHERE id = ?', amountKes, id);
-    audit(ctx, 'fine.waive', 'fine', id, { memberId: fine.member_id, amountKes, reason: why, actorRole: ctx.actor.role });
+    audit(ctx, 'fine.waive', 'fine', id, {
+      memberId: fine.member_id,
+      amountKes,
+      reason: why,
+      actorRole: ctx.actor.role,
+    });
   });
 }
 
@@ -110,12 +144,23 @@ export function waiveFine(ctx: Ctx, id: number, amountKes: number, reason: strin
 export function writeOffFine(ctx: Ctx, id: number, reason: string): void {
   assertCan(ctx.actor.role, 'fines.writeoff');
   const why = reason.trim();
-  if (why.length < 3) throw new RuleError('reason_required', 'A reason is required to write off a fine.');
+  if (why.length < 3)
+    throw new RuleError('reason_required', 'A reason is required to write off a fine.');
   tx(ctx.db, () => {
     const fine = requireFine(ctx, id);
     const bal = balanceOf(fine);
     if (bal < 1) throw new RuleError('nothing_owed', 'Nothing is owed on this fine.');
-    run(ctx.db, 'UPDATE fines SET waived_kes = waived_kes + ?, note = ? WHERE id = ?', bal, `Written off: ${why}`, id);
-    audit(ctx, 'fine.writeoff', 'fine', id, { memberId: fine.member_id, amountKes: bal, reason: why });
+    run(
+      ctx.db,
+      'UPDATE fines SET waived_kes = waived_kes + ?, note = ? WHERE id = ?',
+      bal,
+      `Written off: ${why}`,
+      id,
+    );
+    audit(ctx, 'fine.writeoff', 'fine', id, {
+      memberId: fine.member_id,
+      amountKes: bal,
+      reason: why,
+    });
   });
 }

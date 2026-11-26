@@ -25,6 +25,20 @@ export const SAMPLE_CALENDAR: SchoolCalendar = {
 };
 
 export function installSampleCalendar(db: Db): void {
-  for (const t of SAMPLE_TERMS) run(db, 'INSERT INTO terms(name, start_date, end_date) VALUES (?, ?, ?)', t.name, t.start, t.end);
-  for (const c of SAMPLE_CLOSURES) run(db, 'INSERT INTO closures(name, start_date, end_date) VALUES (?, ?, ?)', c.name, c.start, c.end);
+  for (const t of SAMPLE_TERMS)
+    run(
+      db,
+      'INSERT INTO terms(name, start_date, end_date) VALUES (?, ?, ?)',
+      t.name,
+      t.start,
+      t.end,
+    );
+  for (const c of SAMPLE_CLOSURES)
+    run(
+      db,
+      'INSERT INTO closures(name, start_date, end_date) VALUES (?, ?, ?)',
+      c.name,
+      c.start,
+      c.end,
+    );
 }

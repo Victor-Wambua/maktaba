@@ -21,14 +21,23 @@ export type ScanOutcome =
   | { kind: 'unknown'; code: string };
 
 export function listLocations(db: Db): string[] {
-  return all<{ location: string }>(db, "SELECT DISTINCT location FROM copies WHERE location <> '' ORDER BY location").map((r) => r.location);
+  return all<{ location: string }>(
+    db,
+    "SELECT DISTINCT location FROM copies WHERE location <> '' ORDER BY location",
+  ).map((r) => r.location);
 }
 
 export function startSession(ctx: Ctx, location: string): number {
   assertCan(ctx.actor.role, 'inventory.run');
   const loc = location.trim();
   if (!loc) throw new RuleError('location_required', 'Choose the shelf you are checking.');
-  const { id } = run(ctx.db, 'INSERT INTO inventory_sessions(location, started_on, started_by) VALUES (?, ?, ?)', loc, ctx.today, ctx.actor.username);
+  const { id } = run(
+    ctx.db,
+    'INSERT INTO inventory_sessions(location, started_on, started_by) VALUES (?, ?, ?)',
+    loc,
+    ctx.today,
+    ctx.actor.username,
+  );
   audit(ctx, 'inventory.start', 'inventory', id, { location: loc });
   return id;
 }
@@ -38,24 +47,38 @@ export function getSession(db: Db, id: number): InventorySession | undefined {
 }
 
 export function listSessions(db: Db, limit = 10): InventorySession[] {
-  return all<InventorySession>(db, 'SELECT * FROM inventory_sessions ORDER BY id DESC LIMIT ?', limit);
+  return all<InventorySession>(
+    db,
+    'SELECT * FROM inventory_sessions ORDER BY id DESC LIMIT ?',
+    limit,
+  );
 }
 
 /** Records a scanned copy against a shelf-check session and says what that scan means. */
 export function scanCopyOnShelf(ctx: Ctx, sessionId: number, code: string): ScanOutcome {
   assertCan(ctx.actor.role, 'inventory.run');
   const session = getSession(ctx.db, sessionId);
-  if (!session || session.closed_on) throw new RuleError('session_closed', 'This shelf check is closed.');
+  if (!session || session.closed_on)
+    throw new RuleError('session_closed', 'This shelf check is closed.');
   const copy = copyByBarcode(ctx.db, code);
   if (!copy) return { kind: 'unknown', code: code.trim() };
-  const title = get<{ title: string }>(ctx.db, 'SELECT title FROM books WHERE id = ?', copy.book_id)?.title ?? '';
-  const already = get(ctx.db, 'SELECT 1 FROM inventory_scans WHERE session_id = ? AND copy_id = ?', sessionId, copy.id);
+  const title =
+    get<{ title: string }>(ctx.db, 'SELECT title FROM books WHERE id = ?', copy.book_id)?.title ??
+    '';
+  const already = get(
+    ctx.db,
+    'SELECT 1 FROM inventory_scans WHERE session_id = ? AND copy_id = ?',
+    sessionId,
+    copy.id,
+  );
   if (already) return { kind: 'again', copy, title };
   run(ctx.db, 'INSERT INTO inventory_scans(session_id, copy_id) VALUES (?, ?)', sessionId, copy.id);
   if (copy.status === 'on_loan') return { kind: 'on_loan', copy, title };
   if (copy.status === 'lost') return { kind: 'lost_found', copy, title };
-  if (copy.status !== 'available') return { kind: 'other', copy, title, note: copy.status.replace('_', ' ') };
-  if (copy.location !== session.location) return { kind: 'elsewhere', copy, title, shelvedAt: copy.location };
+  if (copy.status !== 'available')
+    return { kind: 'other', copy, title, note: copy.status.replace('_', ' ') };
+  if (copy.location !== session.location)
+    return { kind: 'elsewhere', copy, title, shelvedAt: copy.location };
   return { kind: 'ok', copy, title };
 }
 
@@ -83,14 +106,19 @@ const ROW = `c.id AS id, c.barcode AS barcode, c.accession_no AS accession_no, b
 export function shelfReport(db: Db, sessionId: number): ShelfReport {
   const session = getSession(db, sessionId);
   if (!session) throw new RuleError('not_found', 'Shelf check not found.');
-  const expected = all<{ id: number }>(db, "SELECT id FROM copies WHERE location = ? AND status = 'available'", session.location).length;
+  const expected = all<{ id: number }>(
+    db,
+    "SELECT id FROM copies WHERE location = ? AND status = 'available'",
+    session.location,
+  ).length;
   const missing = all<ShelfRow>(
     db,
     `SELECT ${ROW} FROM copies c JOIN books b ON b.id = c.book_id
      WHERE c.location = ? AND c.status = 'available'
        AND c.id NOT IN (SELECT copy_id FROM inventory_scans WHERE session_id = ?)
      ORDER BY c.accession_no`,
-    session.location, sessionId,
+    session.location,
+    sessionId,
   );
   const scanned = all<ShelfRow>(
     db,
@@ -102,9 +130,12 @@ export function shelfReport(db: Db, sessionId: number): ShelfReport {
   let found = 0;
   for (const r of scanned) {
     if (r.status === 'available' && r.location === session.location) found++;
-    else if (r.status === 'on_loan') discrepancies.push({ ...r, issue: 'Recorded as on loan, but it is on the shelf' });
-    else if (r.status === 'lost') discrepancies.push({ ...r, issue: 'Marked lost, but it was found' });
-    else if (r.status === 'available') discrepancies.push({ ...r, issue: `Recorded at ${r.location || 'no location'}` });
+    else if (r.status === 'on_loan')
+      discrepancies.push({ ...r, issue: 'Recorded as on loan, but it is on the shelf' });
+    else if (r.status === 'lost')
+      discrepancies.push({ ...r, issue: 'Marked lost, but it was found' });
+    else if (r.status === 'available')
+      discrepancies.push({ ...r, issue: `Recorded at ${r.location || 'no location'}` });
     else discrepancies.push({ ...r, issue: `Status is ${r.status.replace('_', ' ')}` });
   }
   return { session, expected, found, missing, discrepancies };
@@ -116,7 +147,12 @@ export function closeSession(ctx: Ctx, sessionId: number): void {
   if (!s) throw new RuleError('not_found', 'Shelf check not found.');
   const report = shelfReport(ctx.db, sessionId);
   run(ctx.db, 'UPDATE inventory_sessions SET closed_on = ? WHERE id = ?', ctx.today, sessionId);
-  audit(ctx, 'inventory.close', 'inventory', sessionId, { location: s.location, expected: report.expected, found: report.found, missing: report.missing.length });
+  audit(ctx, 'inventory.close', 'inventory', sessionId, {
+    location: s.location,
+    expected: report.expected,
+    found: report.found,
+    missing: report.missing.length,
+  });
 }
 
 /** A copy found missing at a shelf check is written off the shelf. No member is charged. */
@@ -124,7 +160,11 @@ export function markCopyMissing(ctx: Ctx, copyId: number): void {
   assertCan(ctx.actor.role, 'lost.mark');
   tx(ctx.db, () => {
     const copy = getCopy(ctx.db, copyId);
-    if (!copy || copy.status !== 'available') throw new RuleError('not_available', 'Only a copy that should be on the shelf can be marked missing.');
+    if (!copy || copy.status !== 'available')
+      throw new RuleError(
+        'not_available',
+        'Only a copy that should be on the shelf can be marked missing.',
+      );
     run(ctx.db, "UPDATE copies SET status = 'lost' WHERE id = ?", copyId);
     audit(ctx, 'copy.missing', 'copy', copyId, { barcode: copy.barcode, location: copy.location });
   });

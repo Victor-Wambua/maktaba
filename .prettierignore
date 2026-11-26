@@ -6,3 +6,6 @@ data
 docs/screenshots
 playwright-report
 test-results
+tools-local
+shots-tmp
+tests/fixtures

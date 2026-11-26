@@ -1,13 +1,31 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { all, get, scalar, run } from '../src/db/index.ts';
-import { checkOut, markLost, openLoansForMember, recoverLost, renewLoan, returnCopy } from '../src/domain/circulation.ts';
+import {
+  checkOut,
+  markLost,
+  openLoansForMember,
+  recoverLost,
+  renewLoan,
+  returnCopy,
+} from '../src/domain/circulation.ts';
 import { addCopies, getCopy } from '../src/domain/catalogue.ts';
 import { RuleError } from '../src/domain/context.ts';
-import { collectFine, listMemberFines, outstandingKes, waiveFine, writeOffFine } from '../src/domain/ledger.ts';
+import {
+  collectFine,
+  listMemberFines,
+  outstandingKes,
+  waiveFine,
+  writeOffFine,
+} from '../src/domain/ledger.ts';
 import { suspendMember, reinstateMember } from '../src/domain/members.ts';
 import { PermissionError } from '../src/domain/permissions.ts';
-import { cancelReservation, expireHolds, listActiveReservations, reserve } from '../src/domain/reservations.ts';
+import {
+  cancelReservation,
+  expireHolds,
+  listActiveReservations,
+  reserve,
+} from '../src/domain/reservations.ts';
 import { addBook, addMember, ctxAt, testDb } from './helpers.ts';
 
 const code = (fn: () => unknown): string => {
@@ -48,7 +66,10 @@ describe('checking out', () => {
     const a = addMember(ctx, 'A');
     const b = addMember(ctx, 'B');
     checkOut(ctx, a, copyIds[0] as number);
-    assert.equal(code(() => checkOut(ctx, b, copyIds[0] as number)), 'copy_on_loan');
+    assert.equal(
+      code(() => checkOut(ctx, b, copyIds[0] as number)),
+      'copy_on_loan',
+    );
     assert.equal(scalar(db, "SELECT COUNT(*) FROM loans WHERE status = 'open'"), 1);
   });
 
@@ -58,12 +79,18 @@ describe('checking out', () => {
     const { copyIds } = addBook(ctx, 'Many', 5);
     const s = addMember(ctx, 'Student');
     for (let i = 0; i < 3; i++) checkOut(ctx, s, copyIds[i] as number);
-    assert.equal(code(() => checkOut(ctx, s, copyIds[3] as number)), 'limit_reached');
+    assert.equal(
+      code(() => checkOut(ctx, s, copyIds[3] as number)),
+      'limit_reached',
+    );
     const c = addMember(ctx, 'Visitor', 'community', '');
     checkOut(ctx, c, copyIds[3] as number);
     checkOut(ctx, c, copyIds[4] as number);
     const { copyIds: more } = addBook(ctx, 'Third');
-    assert.equal(code(() => checkOut(ctx, c, more[0] as number)), 'limit_reached');
+    assert.equal(
+      code(() => checkOut(ctx, c, more[0] as number)),
+      'limit_reached',
+    );
   });
 
   it('refuses suspended members and allows them back once reinstated', () => {
@@ -72,16 +99,25 @@ describe('checking out', () => {
     const { copyIds } = addBook(ctx, 'Book');
     const m = addMember(ctx, 'Naughty');
     suspendMember(ctx, m, 'Lost two books');
-    assert.equal(code(() => checkOut(ctx, m, copyIds[0] as number)), 'member_suspended');
+    assert.equal(
+      code(() => checkOut(ctx, m, copyIds[0] as number)),
+      'member_suspended',
+    );
     reinstateMember(ctx, m);
-    assert.equal(code(() => checkOut(ctx, m, copyIds[0] as number)), 'no error');
+    assert.equal(
+      code(() => checkOut(ctx, m, copyIds[0] as number)),
+      'no error',
+    );
   });
 
   it('requires a reason to suspend', () => {
     const db = testDb();
     const ctx = ctxAt(db, '2026-01-12');
     const m = addMember(ctx, 'M');
-    assert.equal(code(() => suspendMember(ctx, m, '  ')), 'reason_required');
+    assert.equal(
+      code(() => suspendMember(ctx, m, '  ')),
+      'reason_required',
+    );
   });
 
   it('refuses lost and withdrawn copies', () => {
@@ -91,8 +127,14 @@ describe('checking out', () => {
     const m = addMember(ctx, 'M');
     run(db, "UPDATE copies SET status = 'lost' WHERE id = ?", copyIds[0] as number);
     run(db, "UPDATE copies SET status = 'withdrawn' WHERE id = ?", copyIds[1] as number);
-    assert.equal(code(() => checkOut(ctx, m, copyIds[0] as number)), 'copy_lost');
-    assert.equal(code(() => checkOut(ctx, m, copyIds[1] as number)), 'copy_withdrawn');
+    assert.equal(
+      code(() => checkOut(ctx, m, copyIds[0] as number)),
+      'copy_lost',
+    );
+    assert.equal(
+      code(() => checkOut(ctx, m, copyIds[1] as number)),
+      'copy_withdrawn',
+    );
   });
 
   it('blocks borrowing while another book is overdue', () => {
@@ -101,7 +143,10 @@ describe('checking out', () => {
     const { copyIds } = addBook(ctx, 'Late', 2);
     const m = addMember(ctx, 'M');
     checkOut(ctx, m, copyIds[0] as number);
-    assert.equal(code(() => checkOut(ctxAt(db, '2026-01-27'), m, copyIds[1] as number)), 'member_has_overdue');
+    assert.equal(
+      code(() => checkOut(ctxAt(db, '2026-01-27'), m, copyIds[1] as number)),
+      'member_has_overdue',
+    );
   });
 
   it('blocks borrowing when unpaid fines reach the threshold, and unblocks after a waiver', () => {
@@ -113,11 +158,17 @@ describe('checking out', () => {
     const late = ctxAt(db, '2026-03-31');
     const r = returnCopy(late, copyIds[0] as number);
     assert.equal(r.fine?.amountKes, 300);
-    assert.equal(code(() => checkOut(late, m, copyIds[1] as number)), 'fines_block');
+    assert.equal(
+      code(() => checkOut(late, m, copyIds[1] as number)),
+      'fines_block',
+    );
     const fine = listMemberFines(db, m)[0];
     waiveFine(late, fine?.id as number, 150, 'Hardship case approved by the head teacher');
     assert.equal(outstandingKes(db, m), 150);
-    assert.equal(code(() => checkOut(late, m, copyIds[1] as number)), 'no error');
+    assert.equal(
+      code(() => checkOut(late, m, copyIds[1] as number)),
+      'no error',
+    );
   });
 
   it('rolls a due date that lands on a holiday and reports it', () => {
@@ -163,7 +214,10 @@ describe('returning', () => {
     const db = testDb();
     const ctx = ctxAt(db, '2026-01-12');
     const { copyIds } = addBook(ctx, 'Shelf');
-    assert.equal(code(() => returnCopy(ctx, copyIds[0] as number)), 'not_on_loan');
+    assert.equal(
+      code(() => returnCopy(ctx, copyIds[0] as number)),
+      'not_on_loan',
+    );
   });
 
   it('cannot return a copy twice', () => {
@@ -173,7 +227,10 @@ describe('returning', () => {
     const m = addMember(ctx, 'M');
     checkOut(ctx, m, copyIds[0] as number);
     returnCopy(ctx, copyIds[0] as number);
-    assert.equal(code(() => returnCopy(ctx, copyIds[0] as number)), 'not_on_loan');
+    assert.equal(
+      code(() => returnCopy(ctx, copyIds[0] as number)),
+      'not_on_loan',
+    );
   });
 
   it('keeps one open loan per copy at the database level', () => {
@@ -182,7 +239,14 @@ describe('returning', () => {
     const { copyIds } = addBook(ctx, 'Unique');
     const m = addMember(ctx, 'M');
     checkOut(ctx, m, copyIds[0] as number);
-    assert.throws(() => run(db, "INSERT INTO loans(copy_id, member_id, loaned_on, due_on, status) VALUES (?, ?, '2026-01-12', '2026-01-26', 'open')", copyIds[0] as number, m));
+    assert.throws(() =>
+      run(
+        db,
+        "INSERT INTO loans(copy_id, member_id, loaned_on, due_on, status) VALUES (?, ?, '2026-01-12', '2026-01-26', 'open')",
+        copyIds[0] as number,
+        m,
+      ),
+    );
   });
 });
 
@@ -205,7 +269,10 @@ describe('renewals', () => {
     const m = addMember(ctx, 'M');
     const loan = checkOut(ctx, m, copyIds[0] as number);
     renewLoan(ctxAt(db, '2026-01-20'), loan.loanId);
-    assert.equal(code(() => renewLoan(ctxAt(db, '2026-01-21'), loan.loanId)), 'renewal_limit');
+    assert.equal(
+      code(() => renewLoan(ctxAt(db, '2026-01-21'), loan.loanId)),
+      'renewal_limit',
+    );
   });
 
   it('refuses to renew an overdue loan', () => {
@@ -214,7 +281,10 @@ describe('renewals', () => {
     const { copyIds } = addBook(ctx, 'Overdue renew');
     const m = addMember(ctx, 'M');
     const loan = checkOut(ctx, m, copyIds[0] as number);
-    assert.equal(code(() => renewLoan(ctxAt(db, '2026-01-27'), loan.loanId)), 'overdue_no_renew');
+    assert.equal(
+      code(() => renewLoan(ctxAt(db, '2026-01-27'), loan.loanId)),
+      'overdue_no_renew',
+    );
   });
 
   it('refuses to renew a book somebody is waiting for', () => {
@@ -225,7 +295,10 @@ describe('renewals', () => {
     const b = addMember(ctx, 'B');
     const loan = checkOut(ctx, a, copyIds[0] as number);
     reserve(ctx, bookId, b);
-    assert.equal(code(() => renewLoan(ctx, loan.loanId)), 'reserved_by_other');
+    assert.equal(
+      code(() => renewLoan(ctx, loan.loanId)),
+      'reserved_by_other',
+    );
   });
 
   it('refuses a closed loan', () => {
@@ -235,7 +308,10 @@ describe('renewals', () => {
     const m = addMember(ctx, 'M');
     const loan = checkOut(ctx, m, copyIds[0] as number);
     returnCopy(ctx, copyIds[0] as number);
-    assert.equal(code(() => renewLoan(ctx, loan.loanId)), 'not_found');
+    assert.equal(
+      code(() => renewLoan(ctx, loan.loanId)),
+      'not_found',
+    );
   });
 });
 
@@ -245,23 +321,36 @@ describe('reservations', () => {
     const ctx = ctxAt(db, '2026-01-12');
     const { bookId } = addBook(ctx, 'Available');
     const m = addMember(ctx, 'M');
-    assert.equal(code(() => reserve(ctx, bookId, m)), 'copy_available');
+    assert.equal(
+      code(() => reserve(ctx, bookId, m)),
+      'copy_available',
+    );
   });
 
   it('queues in order and puts the returned copy on hold for the first in line', () => {
     const db = testDb();
     const ctx = ctxAt(db, '2026-01-12');
     const { bookId, copyIds } = addBook(ctx, 'Popular');
-    const [holder, first, second] = [addMember(ctx, 'Holder'), addMember(ctx, 'First'), addMember(ctx, 'Second')] as [number, number, number];
+    const [holder, first, second] = [
+      addMember(ctx, 'Holder'),
+      addMember(ctx, 'First'),
+      addMember(ctx, 'Second'),
+    ] as [number, number, number];
     checkOut(ctx, holder, copyIds[0] as number);
     reserve(ctx, bookId, first);
     reserve(ctx, bookId, second);
-    assert.deepEqual(listActiveReservations(db).map((r) => r.position), [1, 2]);
+    assert.deepEqual(
+      listActiveReservations(db).map((r) => r.position),
+      [1, 2],
+    );
     const ret = returnCopy(ctxAt(db, '2026-01-14'), copyIds[0] as number);
     assert.equal(ret.holdFor?.memberName, 'First');
     assert.equal(getCopy(db, copyIds[0] as number)?.status, 'on_hold');
     // Second cannot take the held copy; First can.
-    assert.equal(code(() => checkOut(ctxAt(db, '2026-01-14'), second, copyIds[0] as number)), 'copy_on_hold');
+    assert.equal(
+      code(() => checkOut(ctxAt(db, '2026-01-14'), second, copyIds[0] as number)),
+      'copy_on_hold',
+    );
     const out = checkOut(ctxAt(db, '2026-01-15'), first, copyIds[0] as number);
     assert.equal(out.fulfilledReservation, true);
     assert.equal(listActiveReservations(db).length, 1);
@@ -275,16 +364,26 @@ describe('reservations', () => {
     const a = addMember(ctx, 'A');
     const b = addMember(ctx, 'B');
     checkOut(ctx, a, copyIds[0] as number);
-    assert.equal(code(() => reserve(ctx, bookId, a)), 'already_borrowing');
+    assert.equal(
+      code(() => reserve(ctx, bookId, a)),
+      'already_borrowing',
+    );
     reserve(ctx, bookId, b);
-    assert.equal(code(() => reserve(ctx, bookId, b)), 'already_reserved');
+    assert.equal(
+      code(() => reserve(ctx, bookId, b)),
+      'already_reserved',
+    );
   });
 
   it('expires an uncollected hold after the hold period and passes it on', () => {
     const db = testDb();
     const ctx = ctxAt(db, '2026-01-12');
     const { bookId, copyIds } = addBook(ctx, 'Expiry');
-    const [holder, first, second] = [addMember(ctx, 'Holder'), addMember(ctx, 'First'), addMember(ctx, 'Second')] as [number, number, number];
+    const [holder, first, second] = [
+      addMember(ctx, 'Holder'),
+      addMember(ctx, 'First'),
+      addMember(ctx, 'Second'),
+    ] as [number, number, number];
     checkOut(ctx, holder, copyIds[0] as number);
     reserve(ctx, bookId, first);
     reserve(ctx, bookId, second);
@@ -304,7 +403,10 @@ describe('reservations', () => {
     const db = testDb();
     const ctx = ctxAt(db, '2026-01-12');
     const { bookId, copyIds } = addBook(ctx, 'Free again');
-    const [holder, waiting] = [addMember(ctx, 'Holder'), addMember(ctx, 'Waiting')] as [number, number];
+    const [holder, waiting] = [addMember(ctx, 'Holder'), addMember(ctx, 'Waiting')] as [
+      number,
+      number,
+    ];
     checkOut(ctx, holder, copyIds[0] as number);
     const rid = reserve(ctx, bookId, waiting);
     returnCopy(ctx, copyIds[0] as number);
@@ -318,7 +420,10 @@ describe('reservations', () => {
     const db = testDb();
     const ctx = ctxAt(db, '2026-01-12');
     const { bookId, copyIds } = addBook(ctx, 'Restock');
-    const [holder, waiting] = [addMember(ctx, 'Holder'), addMember(ctx, 'Waiting')] as [number, number];
+    const [holder, waiting] = [addMember(ctx, 'Holder'), addMember(ctx, 'Waiting')] as [
+      number,
+      number,
+    ];
     checkOut(ctx, holder, copyIds[0] as number);
     reserve(ctx, bookId, waiting);
     const [fresh] = addCopies(ctx, bookId, { count: 1, location: 'A1' });
@@ -334,7 +439,10 @@ describe('reservations', () => {
     const b = addMember(ctx, 'B');
     checkOut(ctx, a, copyIds[0] as number);
     suspendMember(ctx, b, 'Unpaid fines');
-    assert.equal(code(() => reserve(ctx, bookId, b)), 'member_suspended');
+    assert.equal(
+      code(() => reserve(ctx, bookId, b)),
+      'member_suspended',
+    );
   });
 });
 
@@ -369,7 +477,10 @@ describe('lost books, fines and waivers', () => {
     const { copyIds } = addBook(ctx, 'Perm');
     const m = addMember(ctx, 'M');
     const loan = checkOut(ctx, m, copyIds[0] as number);
-    assert.throws(() => markLost(ctxAt(db, '2026-01-12', 'assistant'), loan.loanId), PermissionError);
+    assert.throws(
+      () => markLost(ctxAt(db, '2026-01-12', 'assistant'), loan.loanId),
+      PermissionError,
+    );
   });
 
   it('restores a found copy and waives what is still owed', () => {
@@ -397,8 +508,14 @@ describe('lost books, fines and waivers', () => {
     returnCopy(ctxAt(db, '2026-02-02'), copyIds[0] as number); // 14 days late? due 26 Jan
     const fine = listMemberFines(db, m)[0];
     assert.ok(fine && fine.amount_kes > 0);
-    assert.equal(code(() => collectFine(ctx, fine.id, fine.amount_kes + 1)), 'amount_too_high');
-    assert.equal(code(() => collectFine(ctx, fine.id, 0)), 'amount_invalid');
+    assert.equal(
+      code(() => collectFine(ctx, fine.id, fine.amount_kes + 1)),
+      'amount_too_high',
+    );
+    assert.equal(
+      code(() => collectFine(ctx, fine.id, 0)),
+      'amount_invalid',
+    );
     collectFine(ctx, fine.id, fine.amount_kes);
     assert.equal(outstandingKes(db, m), 0);
   });
@@ -411,10 +528,19 @@ describe('lost books, fines and waivers', () => {
     checkOut(ctx, m, copyIds[0] as number);
     returnCopy(ctxAt(db, '2026-02-02'), copyIds[0] as number);
     const fine = listMemberFines(db, m)[0];
-    assert.equal(code(() => waiveFine(ctx, fine?.id as number, 10, '')), 'reason_required');
-    assert.equal(code(() => waiveFine(ctx, fine?.id as number, 10_000, 'Family bereavement')), 'amount_too_high');
+    assert.equal(
+      code(() => waiveFine(ctx, fine?.id as number, 10, '')),
+      'reason_required',
+    );
+    assert.equal(
+      code(() => waiveFine(ctx, fine?.id as number, 10_000, 'Family bereavement')),
+      'amount_too_high',
+    );
     waiveFine(ctx, fine?.id as number, 10, 'Family bereavement');
-    const logged = get<{ detail: string }>(db, "SELECT detail FROM audit_log WHERE action = 'fine.waive'");
+    const logged = get<{ detail: string }>(
+      db,
+      "SELECT detail FROM audit_log WHERE action = 'fine.waive'",
+    );
     assert.match(logged?.detail ?? '', /Family bereavement/);
   });
 
@@ -426,7 +552,10 @@ describe('lost books, fines and waivers', () => {
     const loan = checkOut(ctx, m, copyIds[0] as number);
     markLost(ctx, loan.loanId);
     const fine = listMemberFines(db, m).find((f) => f.kind === 'lost');
-    assert.throws(() => waiveFine(ctxAt(db, '2026-01-12', 'assistant'), fine?.id as number, 10, 'because'), PermissionError);
+    assert.throws(
+      () => waiveFine(ctxAt(db, '2026-01-12', 'assistant'), fine?.id as number, 10, 'because'),
+      PermissionError,
+    );
     assert.throws(() => writeOffFine(ctx, fine?.id as number, 'uncollectable'), PermissionError);
     writeOffFine(ctxAt(db, '2026-01-12', 'admin'), fine?.id as number, 'Family left the school');
     assert.equal(outstandingKes(db, m), 0);
@@ -444,11 +573,22 @@ describe('audit trail', () => {
     returnCopy(ctxAt(db, '2026-02-12'), copyIds[0] as number);
     const fine = listMemberFines(db, m)[0];
     waiveFine(ctx, fine?.id as number, 10, 'Goodwill');
-    const actions = all<{ action: string }>(db, 'SELECT action FROM audit_log ORDER BY id').map((r) => r.action);
-    for (const expected of ['loan.checkout', 'loan.renew', 'loan.return', 'fine.create', 'fine.waive']) {
+    const actions = all<{ action: string }>(db, 'SELECT action FROM audit_log ORDER BY id').map(
+      (r) => r.action,
+    );
+    for (const expected of [
+      'loan.checkout',
+      'loan.renew',
+      'loan.return',
+      'fine.create',
+      'fine.waive',
+    ]) {
       assert.ok(actions.includes(expected), `missing ${expected}`);
     }
-    assert.equal(scalar(db, "SELECT COUNT(*) FROM audit_log WHERE username = 'test-librarian'") > 0, true);
+    assert.equal(
+      scalar(db, "SELECT COUNT(*) FROM audit_log WHERE username = 'test-librarian'") > 0,
+      true,
+    );
   });
 
   it('rolls everything back when a rule fails mid-transaction', () => {
@@ -459,7 +599,10 @@ describe('audit trail', () => {
     const b = addMember(ctx, 'B');
     checkOut(ctx, a, copyIds[0] as number);
     const before = scalar(db, 'SELECT COUNT(*) FROM audit_log');
-    assert.equal(code(() => checkOut(ctx, b, copyIds[0] as number)), 'copy_on_loan');
+    assert.equal(
+      code(() => checkOut(ctx, b, copyIds[0] as number)),
+      'copy_on_loan',
+    );
     assert.equal(scalar(db, 'SELECT COUNT(*) FROM audit_log'), before);
   });
 });

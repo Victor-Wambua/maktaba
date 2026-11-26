@@ -40,7 +40,8 @@ export function mapOpenLibrary(isbn13: string, json: unknown): BookMetadata | nu
   const entry = (json as Record<string, OlBook>)[`ISBN:${isbn13}`];
   if (!entry || typeof entry.title !== 'string' || !entry.title.trim()) return null;
   const yearMatch = /\b(1[4-9]\d{2}|20\d{2})\b/.exec(entry.publish_date ?? '');
-  const names = (list?: { name?: string }[]) => (list ?? []).map((x) => x.name?.trim()).filter((x): x is string => !!x);
+  const names = (list?: { name?: string }[]) =>
+    (list ?? []).map((x) => x.name?.trim()).filter((x): x is string => !!x);
   return {
     title: entry.subtitle ? `${entry.title.trim()}: ${entry.subtitle.trim()}` : entry.title.trim(),
     authors: names(entry.authors).join('; '),
@@ -51,7 +52,10 @@ export function mapOpenLibrary(isbn13: string, json: unknown): BookMetadata | nu
   };
 }
 
-type FetchLike = (url: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
+type FetchLike = (
+  url: string,
+  init?: { signal?: AbortSignal; headers?: Record<string, string> },
+) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 
 /**
  * Real Open Library implementation. It is only constructed when MAKTABA_METADATA=openlibrary, and tests never
@@ -75,7 +79,10 @@ export class OpenLibraryAdapter implements MetadataAdapter {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), this.timeoutMs);
     try {
-      const res = await this.fetchImpl(url, { signal: ctl.signal, headers: { 'User-Agent': 'Maktaba (school library system)' } });
+      const res = await this.fetchImpl(url, {
+        signal: ctl.signal,
+        headers: { 'User-Agent': 'Maktaba (school library system)' },
+      });
       if (!res.ok) return null;
       return mapOpenLibrary(parsed.isbn13, await res.json());
     } catch {

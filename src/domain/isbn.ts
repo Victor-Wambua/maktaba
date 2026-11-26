@@ -50,7 +50,10 @@ export function parseIsbn(input: string): IsbnResult {
     }
     return { ok: true, isbn13: s, isbn10: isbn13To10(s), form: 13 };
   }
-  return { ok: false, reason: 'An ISBN has 10 or 13 characters (digits, with an X allowed at the end of an ISBN-10).' };
+  return {
+    ok: false,
+    reason: 'An ISBN has 10 or 13 characters (digits, with an X allowed at the end of an ISBN-10).',
+  };
 }
 
 /** True when the scanned text looks like a bare ISBN barcode (used by the desk to give a helpful hint). */

@@ -43,8 +43,11 @@ export function computeOverdueFine(
 }
 
 export function validateFinePolicy(p: FinePolicy): string | null {
-  if (!Number.isInteger(p.perDayKes) || p.perDayKes < 0) return 'Fine per day must be a whole number of shillings.';
-  if (p.capKes !== null && (!Number.isInteger(p.capKes) || p.capKes < 0)) return 'The cap must be a whole number of shillings (or empty for no cap).';
-  if (!Number.isInteger(p.graceDays) || p.graceDays < 0 || p.graceDays > 30) return 'Grace days must be between 0 and 30.';
+  if (!Number.isInteger(p.perDayKes) || p.perDayKes < 0)
+    return 'Fine per day must be a whole number of shillings.';
+  if (p.capKes !== null && (!Number.isInteger(p.capKes) || p.capKes < 0))
+    return 'The cap must be a whole number of shillings (or empty for no cap).';
+  if (!Number.isInteger(p.graceDays) || p.graceDays < 0 || p.graceDays > 30)
+    return 'Grace days must be between 0 and 30.';
   return null;
 }

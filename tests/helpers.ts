@@ -19,12 +19,34 @@ export function ctxAt(db: Db, today: string, role: Role = 'librarian'): Ctx {
   return { db, today, now: `${today}T09:00:00.000Z`, actor: actorOf(role) };
 }
 
-export function addBook(ctx: Ctx, title: string, copies = 1, extra: Partial<BookInput & CopyInput> = {}): { bookId: number; copyIds: number[] } {
-  const bookId = createBook(ctx, { title, authors: extra.authors, isbn: extra.isbn, subjects: extra.subjects, publisher: extra.publisher, year: extra.year });
-  const copyIds = addCopies(ctx, bookId, { count: copies, location: extra.location ?? 'A1', priceKes: extra.priceKes, condition: extra.condition });
+export function addBook(
+  ctx: Ctx,
+  title: string,
+  copies = 1,
+  extra: Partial<BookInput & CopyInput> = {},
+): { bookId: number; copyIds: number[] } {
+  const bookId = createBook(ctx, {
+    title,
+    authors: extra.authors,
+    isbn: extra.isbn,
+    subjects: extra.subjects,
+    publisher: extra.publisher,
+    year: extra.year,
+  });
+  const copyIds = addCopies(ctx, bookId, {
+    count: copies,
+    location: extra.location ?? 'A1',
+    priceKes: extra.priceKes,
+    condition: extra.condition,
+  });
   return { bookId, copyIds };
 }
 
-export function addMember(ctx: Ctx, name: string, type: MemberType = 'student', className = 'Form 1 East'): number {
+export function addMember(
+  ctx: Ctx,
+  name: string,
+  type: MemberType = 'student',
+  className = 'Form 1 East',
+): number {
   return createMember(ctx, { name, type, className });
 }

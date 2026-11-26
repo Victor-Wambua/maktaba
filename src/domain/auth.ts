@@ -1,4 +1,10 @@
-import { createHash, randomBytes, scrypt as scryptCb, scryptSync, timingSafeEqual } from 'node:crypto';
+import {
+  createHash,
+  randomBytes,
+  scrypt as scryptCb,
+  scryptSync,
+  timingSafeEqual,
+} from 'node:crypto';
 import { promisify } from 'node:util';
 import { get, run, type Db } from '../db/index.ts';
 import { RuleError, type Actor, type Role } from './context.ts';
@@ -34,22 +40,54 @@ export interface UserRow {
   active: number;
 }
 
-export async function createUser(db: Db, now: string, u: { username: string; displayName: string; role: string; password: string }): Promise<number> {
+export async function createUser(
+  db: Db,
+  now: string,
+  u: { username: string; displayName: string; role: string; password: string },
+): Promise<number> {
   const username = u.username.trim();
-  if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username)) throw new RuleError('username_invalid', 'Usernames are 3 to 32 letters, digits, dots, dashes or underscores.');
+  if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username))
+    throw new RuleError(
+      'username_invalid',
+      'Usernames are 3 to 32 letters, digits, dots, dashes or underscores.',
+    );
   if (!isRole(u.role)) throw new RuleError('role_invalid', 'Choose admin, librarian or assistant.');
-  if (u.password.length < MIN_PASSWORD) throw new RuleError('password_short', `Passwords need at least ${MIN_PASSWORD} characters.`);
+  if (u.password.length < MIN_PASSWORD)
+    throw new RuleError('password_short', `Passwords need at least ${MIN_PASSWORD} characters.`);
   if (!u.displayName.trim()) throw new RuleError('name_required', 'A display name is required.');
-  if (get(db, 'SELECT 1 FROM users WHERE username = ?', username)) throw new RuleError('username_taken', 'That username is taken.');
+  if (get(db, 'SELECT 1 FROM users WHERE username = ?', username))
+    throw new RuleError('username_taken', 'That username is taken.');
   const hash = await hashPassword(u.password);
-  return run(db, 'INSERT INTO users(username, display_name, role, password_hash, active, created_at) VALUES (?, ?, ?, ?, 1, ?)', username, u.displayName.trim(), u.role, hash, now).id;
+  return run(
+    db,
+    'INSERT INTO users(username, display_name, role, password_hash, active, created_at) VALUES (?, ?, ?, ?, 1, ?)',
+    username,
+    u.displayName.trim(),
+    u.role,
+    hash,
+    now,
+  ).id;
 }
 
-export async function authenticate(db: Db, username: string, password: string): Promise<UserRow | null> {
-  const row = get<UserRow & { password_hash: string }>(db, 'SELECT id, username, display_name, role, active, password_hash FROM users WHERE username = ?', username.trim());
+export async function authenticate(
+  db: Db,
+  username: string,
+  password: string,
+): Promise<UserRow | null> {
+  const row = get<UserRow & { password_hash: string }>(
+    db,
+    'SELECT id, username, display_name, role, active, password_hash FROM users WHERE username = ?',
+    username.trim(),
+  );
   const ok = await verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
   if (!row || !ok || !row.active) return null;
-  return { id: row.id, username: row.username, display_name: row.display_name, role: row.role, active: row.active };
+  return {
+    id: row.id,
+    username: row.username,
+    display_name: row.display_name,
+    role: row.role,
+    active: row.active,
+  };
 }
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -57,11 +95,22 @@ const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 export function createSession(db: Db, userId: number, now: Date = new Date()): string {
   const token = randomBytes(32).toString('base64url');
   const expires = new Date(now.getTime() + SESSION_HOURS * 3_600_000);
-  run(db, 'INSERT INTO sessions(token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)', sha256(token), userId, now.toISOString(), expires.toISOString());
+  run(
+    db,
+    'INSERT INTO sessions(token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)',
+    sha256(token),
+    userId,
+    now.toISOString(),
+    expires.toISOString(),
+  );
   return token;
 }
 
-export function sessionUser(db: Db, token: string, now: Date = new Date()): (Actor & { display_name: string }) | null {
+export function sessionUser(
+  db: Db,
+  token: string,
+  now: Date = new Date(),
+): (Actor & { display_name: string }) | null {
   const row = get<UserRow & { expires_at: string }>(
     db,
     `SELECT u.id, u.username, u.display_name, u.role, u.active, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,

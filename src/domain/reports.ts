@@ -15,8 +15,17 @@ export function listTerms(db: Db): TermRow[] {
 
 export function currentTerm(db: Db, today: string): TermRow | undefined {
   return (
-    get<TermRow>(db, 'SELECT id, name, start_date, end_date FROM terms WHERE start_date <= ? AND end_date >= ?', today, today) ??
-    get<TermRow>(db, 'SELECT id, name, start_date, end_date FROM terms WHERE end_date < ? ORDER BY end_date DESC LIMIT 1', today)
+    get<TermRow>(
+      db,
+      'SELECT id, name, start_date, end_date FROM terms WHERE start_date <= ? AND end_date >= ?',
+      today,
+      today,
+    ) ??
+    get<TermRow>(
+      db,
+      'SELECT id, name, start_date, end_date FROM terms WHERE end_date < ? ORDER BY end_date DESC LIMIT 1',
+      today,
+    )
   );
 }
 
@@ -37,7 +46,9 @@ const OVERDUE_SQL = `
 
 export function overdueLoans(db: Db, today: string): LoanView[] {
   const rules = loadRules(db);
-  return all<Omit<LoanView, 'openDaysLate' | 'accruedKes' | 'overdue'>>(db, OVERDUE_SQL, today).map((l) => decorateLoan(rules, l, today));
+  return all<Omit<LoanView, 'openDaysLate' | 'accruedKes' | 'overdue'>>(db, OVERDUE_SQL, today).map(
+    (l) => decorateLoan(rules, l, today),
+  );
 }
 
 export function overdueByClass(db: Db, today: string): OverdueGroup[] {
@@ -69,7 +80,9 @@ export function popularTitles(db: Db, from: string, to: string, limit = 20): Pop
      FROM loans l JOIN copies c ON c.id = l.copy_id JOIN books b ON b.id = c.book_id
      WHERE l.loaned_on BETWEEN ? AND ?
      GROUP BY b.id ORDER BY loans DESC, b.title LIMIT ?`,
-    from, to, limit,
+    from,
+    to,
+    limit,
   );
 }
 
@@ -92,10 +105,14 @@ export function activityByClass(db: Db, from: string, to: string): ClassActivity
      LEFT JOIN loans l ON l.member_id = m.id AND l.loaned_on BETWEEN ? AND ?
      WHERE m.type = 'student' AND m.class_name <> ''
      GROUP BY m.class_name ORDER BY m.class_name`,
-    from, to,
+    from,
+    to,
   );
   return rows.map((r) => ({
-    className: r.class_name, members: r.members, loans: r.loans, readers: r.readers,
+    className: r.class_name,
+    members: r.members,
+    loans: r.loans,
+    readers: r.readers,
     perMember: r.members ? Math.round((r.loans / r.members) * 10) / 10 : 0,
   }));
 }
@@ -104,7 +121,8 @@ export function loansByMonth(db: Db, from: string, to: string): { month: string;
   const rows = all<{ month: string; loans: number }>(
     db,
     `SELECT substr(loaned_on, 1, 7) AS month, COUNT(*) AS loans FROM loans WHERE loaned_on BETWEEN ? AND ? GROUP BY month ORDER BY month`,
-    from, to,
+    from,
+    to,
   );
   return rows;
 }
@@ -157,28 +175,76 @@ export function termSummary(db: Db, term: TermRow, today: string): TermSummary {
   const { start_date: from, end_date: to } = term;
   const asOf = to < today ? to : today;
   const sumAudit = (action: string) =>
-    scalar(db, `SELECT COALESCE(SUM(json_extract(detail, '$.amountKes')), 0) FROM audit_log WHERE action = ? AND business_date BETWEEN ? AND ?`, action, from, to);
+    scalar(
+      db,
+      `SELECT COALESCE(SUM(json_extract(detail, '$.amountKes')), 0) FROM audit_log WHERE action = ? AND business_date BETWEEN ? AND ?`,
+      action,
+      from,
+      to,
+    );
   return {
     term,
     loans: scalar(db, 'SELECT COUNT(*) FROM loans WHERE loaned_on BETWEEN ? AND ?', from, to),
-    returns: scalar(db, "SELECT COUNT(*) FROM loans WHERE status = 'returned' AND returned_on BETWEEN ? AND ?", from, to),
-    borrowers: scalar(db, 'SELECT COUNT(DISTINCT member_id) FROM loans WHERE loaned_on BETWEEN ? AND ?', from, to),
-    renewals: scalar(db, "SELECT COUNT(*) FROM audit_log WHERE action = 'loan.renew' AND business_date BETWEEN ? AND ?", from, to),
-    lost: scalar(db, "SELECT COUNT(*) FROM loans WHERE status = 'lost' AND returned_on BETWEEN ? AND ?", from, to),
-    stillOut: scalar(db, "SELECT COUNT(*) FROM loans WHERE loaned_on <= ? AND (returned_on IS NULL OR returned_on > ?)", asOf, asOf),
-    overdueAtEnd: scalar(db, "SELECT COUNT(*) FROM loans WHERE loaned_on <= ? AND due_on < ? AND (returned_on IS NULL OR returned_on > ?)", asOf, asOf, asOf),
-    finesAssessedKes: scalar(db, 'SELECT COALESCE(SUM(amount_kes), 0) FROM fines WHERE created_on BETWEEN ? AND ?', from, to),
+    returns: scalar(
+      db,
+      "SELECT COUNT(*) FROM loans WHERE status = 'returned' AND returned_on BETWEEN ? AND ?",
+      from,
+      to,
+    ),
+    borrowers: scalar(
+      db,
+      'SELECT COUNT(DISTINCT member_id) FROM loans WHERE loaned_on BETWEEN ? AND ?',
+      from,
+      to,
+    ),
+    renewals: scalar(
+      db,
+      "SELECT COUNT(*) FROM audit_log WHERE action = 'loan.renew' AND business_date BETWEEN ? AND ?",
+      from,
+      to,
+    ),
+    lost: scalar(
+      db,
+      "SELECT COUNT(*) FROM loans WHERE status = 'lost' AND returned_on BETWEEN ? AND ?",
+      from,
+      to,
+    ),
+    stillOut: scalar(
+      db,
+      'SELECT COUNT(*) FROM loans WHERE loaned_on <= ? AND (returned_on IS NULL OR returned_on > ?)',
+      asOf,
+      asOf,
+    ),
+    overdueAtEnd: scalar(
+      db,
+      'SELECT COUNT(*) FROM loans WHERE loaned_on <= ? AND due_on < ? AND (returned_on IS NULL OR returned_on > ?)',
+      asOf,
+      asOf,
+      asOf,
+    ),
+    finesAssessedKes: scalar(
+      db,
+      'SELECT COALESCE(SUM(amount_kes), 0) FROM fines WHERE created_on BETWEEN ? AND ?',
+      from,
+      to,
+    ),
     finesCollectedKes: sumAudit('fine.paid'),
     finesWaivedKes: sumAudit('fine.waive') + sumAudit('fine.writeoff'),
     newTitles: scalar(db, 'SELECT COUNT(*) FROM books WHERE created_at BETWEEN ? AND ?', from, to),
-    newCopies: scalar(db, 'SELECT COUNT(*) FROM copies WHERE acquired_on BETWEEN ? AND ?', from, to),
+    newCopies: scalar(
+      db,
+      'SELECT COUNT(*) FROM copies WHERE acquired_on BETWEEN ? AND ?',
+      from,
+      to,
+    ),
     topTitles: popularTitles(db, from, to, 10),
     classes: activityByClass(db, from, to),
     topReaders: all<{ name: string; class_name: string; loans: number }>(
       db,
       `SELECT m.name AS name, m.class_name AS class_name, COUNT(*) AS loans FROM loans l JOIN members m ON m.id = l.member_id
        WHERE l.loaned_on BETWEEN ? AND ? GROUP BY m.id ORDER BY loans DESC, m.name LIMIT 5`,
-      from, to,
+      from,
+      to,
     ),
   };
 }

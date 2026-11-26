@@ -28,7 +28,8 @@ function library() {
 }
 
 describe('search helpers', () => {
-  it('tokenizes, lower-cases and strips accents', () => assert.deepEqual(tokenize('  Crème, Cake! 2nd-ed '), ['creme', 'cake', '2nd', 'ed']));
+  it('tokenizes, lower-cases and strips accents', () =>
+    assert.deepEqual(tokenize('  Crème, Cake! 2nd-ed '), ['creme', 'cake', '2nd', 'ed']));
   it('computes edit distance with transpositions', () => {
     assert.equal(editDistance('river', 'river'), 0);
     assert.equal(editDistance('river', 'rivar'), 1);
@@ -80,7 +81,10 @@ describe('catalogue search', () => {
     assert.equal(r.corrected, 'physics');
     assert.equal(r.hits[0]?.title, 'Physics Made Simple');
     assert.equal(searchBooks(db, 'chemestry').hits[0]?.title, 'Chemistry in Everyday Life');
-    assert.equal(searchBooks(db, 'mathmatics revison').hits[0]?.title, 'Mathematics Revision Guide');
+    assert.equal(
+      searchBooks(db, 'mathmatics revison').hits[0]?.title,
+      'Mathematics Revision Guide',
+    );
     assert.equal(searchBooks(db, 'rvier').hits.length > 0, true);
   });
 
@@ -113,10 +117,16 @@ describe('catalogue search', () => {
     assert.equal(hit?.copies, 1);
     assert.equal(hit?.available, 1);
     const m = addMember(ctx, 'Reader');
-    const copy = db.prepare('SELECT id FROM copies WHERE book_id = ?').get(hit?.id as number) as { id: number };
+    const copy = db.prepare('SELECT id FROM copies WHERE book_id = ?').get(hit?.id as number) as {
+      id: number;
+    };
     checkOut(ctx, m, copy.id);
     assert.equal(searchBooks(db, 'physics').hits[0]?.available, 0);
-    updateBook(ctx, hit?.id as number, { title: 'Thermodynamics Primer', authors: 'Wanjiru Kamau', subjects: 'Physics' });
+    updateBook(ctx, hit?.id as number, {
+      title: 'Thermodynamics Primer',
+      authors: 'Wanjiru Kamau',
+      subjects: 'Physics',
+    });
     assert.equal(searchBooks(db, 'thermodynamics').hits.length, 1);
     assert.equal(searchBooks(db, 'made simple').hits.length, 0);
   });

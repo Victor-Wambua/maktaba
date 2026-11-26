@@ -1,8 +1,26 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { LoginThrottle, SESSION_HOURS, authenticate, createSession, createUser, destroySession, hashPassword, purgeExpiredSessions, sessionUser, verifyPassword } from '../src/domain/auth.ts';
+import {
+  LoginThrottle,
+  SESSION_HOURS,
+  authenticate,
+  createSession,
+  createUser,
+  destroySession,
+  hashPassword,
+  purgeExpiredSessions,
+  sessionUser,
+  verifyPassword,
+} from '../src/domain/auth.ts';
 import { RuleError } from '../src/domain/context.ts';
-import { PermissionError, assertCan, can, isRole, ROLES, type Permission } from '../src/domain/permissions.ts';
+import {
+  PermissionError,
+  assertCan,
+  can,
+  isRole,
+  ROLES,
+  type Permission,
+} from '../src/domain/permissions.ts';
 import { run } from '../src/db/index.ts';
 import { testDb } from './helpers.ts';
 
@@ -19,14 +37,29 @@ describe('passwords and sessions', () => {
 
   it('creates users with validation and authenticates them', async () => {
     const db = testDb();
-    await createUser(db, '2026-01-01', { username: 'wanjiku', displayName: 'Wanjiku', role: 'librarian', password: 'long-enough-1' });
+    await createUser(db, '2026-01-01', {
+      username: 'wanjiku',
+      displayName: 'Wanjiku',
+      role: 'librarian',
+      password: 'long-enough-1',
+    });
     assert.equal((await authenticate(db, 'wanjiku', 'long-enough-1'))?.role, 'librarian');
-    assert.equal((await authenticate(db, 'WANJIKU', 'long-enough-1'))?.username, 'wanjiku', 'usernames are case-insensitive');
+    assert.equal(
+      (await authenticate(db, 'WANJIKU', 'long-enough-1'))?.username,
+      'wanjiku',
+      'usernames are case-insensitive',
+    );
     assert.equal(await authenticate(db, 'wanjiku', 'nope'), null);
     assert.equal(await authenticate(db, 'ghost', 'long-enough-1'), null);
     const bad = async (u: Partial<Parameters<typeof createUser>[2]>) => {
       try {
-        await createUser(db, '2026-01-01', { username: 'okname', displayName: 'N', role: 'assistant', password: 'long-enough-1', ...u });
+        await createUser(db, '2026-01-01', {
+          username: 'okname',
+          displayName: 'N',
+          role: 'assistant',
+          password: 'long-enough-1',
+          ...u,
+        });
       } catch (e) {
         return (e as RuleError).code;
       }
@@ -40,19 +73,35 @@ describe('passwords and sessions', () => {
 
   it('does not let a deactivated user in', async () => {
     const db = testDb();
-    const id = await createUser(db, '2026-01-01', { username: 'gone', displayName: 'Gone', role: 'assistant', password: 'long-enough-1' });
+    const id = await createUser(db, '2026-01-01', {
+      username: 'gone',
+      displayName: 'Gone',
+      role: 'assistant',
+      password: 'long-enough-1',
+    });
     run(db, 'UPDATE users SET active = 0 WHERE id = ?', id);
     assert.equal(await authenticate(db, 'gone', 'long-enough-1'), null);
   });
 
   it('issues opaque sessions that expire and can be destroyed', async () => {
     const db = testDb();
-    const id = await createUser(db, '2026-01-01', { username: 'sess', displayName: 'Sess', role: 'admin', password: 'long-enough-1' });
+    const id = await createUser(db, '2026-01-01', {
+      username: 'sess',
+      displayName: 'Sess',
+      role: 'admin',
+      password: 'long-enough-1',
+    });
     const t0 = new Date('2026-03-01T08:00:00Z');
     const token = createSession(db, id, t0);
     assert.equal(sessionUser(db, token, t0)?.username, 'sess');
-    assert.equal(sessionUser(db, token, new Date(t0.getTime() + (SESSION_HOURS - 1) * 3_600_000))?.role, 'admin');
-    assert.equal(sessionUser(db, token, new Date(t0.getTime() + (SESSION_HOURS + 1) * 3_600_000)), null);
+    assert.equal(
+      sessionUser(db, token, new Date(t0.getTime() + (SESSION_HOURS - 1) * 3_600_000))?.role,
+      'admin',
+    );
+    assert.equal(
+      sessionUser(db, token, new Date(t0.getTime() + (SESSION_HOURS + 1) * 3_600_000)),
+      null,
+    );
     assert.equal(sessionUser(db, 'not-a-token'), null);
     const stored = db.prepare('SELECT token_hash FROM sessions').get() as { token_hash: string };
     assert.notEqual(stored.token_hash, token, 'only a hash of the token is stored');

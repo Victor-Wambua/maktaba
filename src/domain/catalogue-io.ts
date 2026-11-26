@@ -1,22 +1,53 @@
 import { all, tx, type Db } from '../db/index.ts';
-import { CONDITIONS, addCopies, cleanBookInput, createBook, findBookByIsbn, type Condition } from './catalogue.ts';
+import {
+  CONDITIONS,
+  addCopies,
+  cleanBookInput,
+  createBook,
+  findBookByIsbn,
+  type Condition,
+} from './catalogue.ts';
 import { RuleError, type Ctx } from './context.ts';
 import { CsvError, parseCsv, toCsv } from './csv.ts';
 
-export const EXPORT_HEADERS = ['title', 'authors', 'isbn', 'publisher', 'year', 'subjects', 'language', 'copies', 'location', 'condition', 'price_kes'];
+export const EXPORT_HEADERS = [
+  'title',
+  'authors',
+  'isbn',
+  'publisher',
+  'year',
+  'subjects',
+  'language',
+  'copies',
+  'location',
+  'condition',
+  'price_kes',
+];
 
 const ALIASES: Record<string, string> = {
-  title: 'title', name: 'title',
-  author: 'authors', authors: 'authors',
-  isbn: 'isbn', isbn13: 'isbn', isbn_13: 'isbn', isbn10: 'isbn',
+  title: 'title',
+  name: 'title',
+  author: 'authors',
+  authors: 'authors',
+  isbn: 'isbn',
+  isbn13: 'isbn',
+  isbn_13: 'isbn',
+  isbn10: 'isbn',
   publisher: 'publisher',
-  year: 'year', published: 'year',
-  subject: 'subjects', subjects: 'subjects', category: 'subjects',
+  year: 'year',
+  published: 'year',
+  subject: 'subjects',
+  subjects: 'subjects',
+  category: 'subjects',
   language: 'language',
-  copies: 'copies', quantity: 'copies', qty: 'copies',
-  location: 'location', shelf: 'location',
+  copies: 'copies',
+  quantity: 'copies',
+  qty: 'copies',
+  location: 'location',
+  shelf: 'location',
   condition: 'condition',
-  price: 'price_kes', price_kes: 'price_kes',
+  price: 'price_kes',
+  price_kes: 'price_kes',
 };
 
 export const MAX_IMPORT_ROWS = 5000;
@@ -59,18 +90,40 @@ export function importBooksCsv(ctx: Ctx, csvText: string, opts: { commit: boolea
   try {
     rows = parseCsv(csvText);
   } catch (err) {
-    if (err instanceof CsvError) throw new RuleError('csv_invalid', `The file is not valid CSV: ${err.message}`);
+    if (err instanceof CsvError)
+      throw new RuleError('csv_invalid', `The file is not valid CSV: ${err.message}`);
     throw err;
   }
   if (rows.length === 0) throw new RuleError('csv_empty', 'The file is empty.');
-  const header = (rows[0] as string[]).map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, '_'));
+  const header = (rows[0] as string[]).map((h) =>
+    h
+      .trim()
+      .toLowerCase()
+      .replace(/[\s-]+/g, '_'),
+  );
   const cols = header.map((h) => ALIASES[h]);
-  const ignoredColumns = (rows[0] as string[]).filter((_, i) => cols[i] === undefined).map((h) => h.trim()).filter(Boolean);
-  if (!cols.includes('title')) throw new RuleError('csv_no_title', 'The first row must be a header with at least a "title" column.');
+  const ignoredColumns = (rows[0] as string[])
+    .filter((_, i) => cols[i] === undefined)
+    .map((h) => h.trim())
+    .filter(Boolean);
+  if (!cols.includes('title'))
+    throw new RuleError(
+      'csv_no_title',
+      'The first row must be a header with at least a "title" column.',
+    );
   const body = rows.slice(1);
-  if (body.length > MAX_IMPORT_ROWS) throw new RuleError('csv_too_big', `Import at most ${MAX_IMPORT_ROWS} rows at a time.`);
+  if (body.length > MAX_IMPORT_ROWS)
+    throw new RuleError('csv_too_big', `Import at most ${MAX_IMPORT_ROWS} rows at a time.`);
 
-  const report: ImportReport = { totalRows: body.length, created: 0, copiesAdded: 0, failedRows: 0, errors: [], ignoredColumns, committed: opts.commit };
+  const report: ImportReport = {
+    totalRows: body.length,
+    created: 0,
+    copiesAdded: 0,
+    failedRows: 0,
+    errors: [],
+    ignoredColumns,
+    committed: opts.commit,
+  };
 
   const attempt = () =>
     tx(ctx.db, () => {
@@ -92,18 +145,28 @@ export function importBooksCsv(ctx: Ctx, csvText: string, opts: { commit: boolea
         if (typeof copies === 'string') fail('copies', copies);
         if (typeof price === 'string') fail('price_kes', price);
         const conditionRaw = (rec.condition ?? '').toLowerCase();
-        if (conditionRaw && !CONDITIONS.includes(conditionRaw as Condition)) fail('condition', `condition must be one of ${CONDITIONS.join(', ')}`);
+        if (conditionRaw && !CONDITIONS.includes(conditionRaw as Condition))
+          fail('condition', `condition must be one of ${CONDITIONS.join(', ')}`);
 
         let input;
         try {
           input = {
-            title: rec.title ?? '', authors: rec.authors, isbn: rec.isbn, publisher: rec.publisher, subjects: rec.subjects, language: rec.language,
+            title: rec.title ?? '',
+            authors: rec.authors,
+            isbn: rec.isbn,
+            publisher: rec.publisher,
+            subjects: rec.subjects,
+            language: rec.language,
             year: typeof year === 'number' ? year : null,
           };
           cleanBookInput(input);
         } catch (err) {
           if (err instanceof RuleError) {
-            const field = err.code.startsWith('isbn') ? 'isbn' : err.code.startsWith('year') ? 'year' : 'title';
+            const field = err.code.startsWith('isbn')
+              ? 'isbn'
+              : err.code.startsWith('year')
+                ? 'year'
+                : 'title';
             fail(field, err.message);
           } else throw err;
         }
@@ -114,7 +177,9 @@ export function importBooksCsv(ctx: Ctx, csvText: string, opts: { commit: boolea
 
         const n = typeof copies === 'number' ? copies : 1;
         const copyInput = {
-          count: n, location: rec.location, condition: (conditionRaw || 'good') as Condition,
+          count: n,
+          location: rec.location,
+          condition: (conditionRaw || 'good') as Condition,
           priceKes: typeof price === 'number' ? price : null,
         };
         const clean = cleanBookInput(input);
@@ -140,13 +205,25 @@ export function importBooksCsv(ctx: Ctx, csvText: string, opts: { commit: boolea
 }
 
 export function errorReportCsv(report: ImportReport): string {
-  return toCsv([['row', 'field', 'problem', 'value'], ...report.errors.map((e) => [String(e.row), e.field, e.message, e.value])]);
+  return toCsv([
+    ['row', 'field', 'problem', 'value'],
+    ...report.errors.map((e) => [String(e.row), e.field, e.message, e.value]),
+  ]);
 }
 
 export function exportCatalogueCsv(db: Db): string {
   const rows = all<{
-    title: string; authors: string; isbn13: string | null; publisher: string; year: number | null; subjects: string; language: string;
-    copies: number; location: string | null; condition: string | null; price: number | null;
+    title: string;
+    authors: string;
+    isbn13: string | null;
+    publisher: string;
+    year: number | null;
+    subjects: string;
+    language: string;
+    copies: number;
+    location: string | null;
+    condition: string | null;
+    price: number | null;
   }>(
     db,
     `SELECT b.title, b.authors, b.isbn13, b.publisher, b.year, b.subjects, b.language,
@@ -156,13 +233,35 @@ export function exportCatalogueCsv(db: Db): string {
   );
   return toCsv([
     EXPORT_HEADERS,
-    ...rows.map((r) => [r.title, r.authors, r.isbn13 ?? '', r.publisher, r.year, r.subjects, r.language, r.copies, r.location ?? '', r.condition ?? '', r.price]),
+    ...rows.map((r) => [
+      r.title,
+      r.authors,
+      r.isbn13 ?? '',
+      r.publisher,
+      r.year,
+      r.subjects,
+      r.language,
+      r.copies,
+      r.location ?? '',
+      r.condition ?? '',
+      r.price,
+    ]),
   ]);
 }
 
 export function exportMembersCsv(db: Db): string {
-  const rows = all<{ member_no: string; name: string; type: string; class_name: string; status: string }>(
-    db, 'SELECT member_no, name, type, class_name, status FROM members ORDER BY name COLLATE NOCASE',
+  const rows = all<{
+    member_no: string;
+    name: string;
+    type: string;
+    class_name: string;
+    status: string;
+  }>(
+    db,
+    'SELECT member_no, name, type, class_name, status FROM members ORDER BY name COLLATE NOCASE',
   );
-  return toCsv([['member_no', 'name', 'type', 'class', 'status'], ...rows.map((r) => [r.member_no, r.name, r.type, r.class_name, r.status])]);
+  return toCsv([
+    ['member_no', 'name', 'type', 'class', 'status'],
+    ...rows.map((r) => [r.member_no, r.name, r.type, r.class_name, r.status]),
+  ]);
 }
