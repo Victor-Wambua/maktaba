@@ -7,11 +7,16 @@ export interface ChartDatum {
 
 let chartSeq = 0;
 
+/** A top-of-axis value that divides into four whole-number gridline steps. */
 const niceMax = (max: number): number => {
-  if (max <= 5) return 5;
-  const pow = 10 ** Math.floor(Math.log10(max));
-  for (const m of [1, 2, 2.5, 5, 10]) if (m * pow >= max) return m * pow;
-  return max;
+  if (max <= 4) return 4;
+  const need = max / 4;
+  const pow = 10 ** Math.floor(Math.log10(need));
+  for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
+    const step = m * pow;
+    if (step >= need && Number.isInteger(step)) return step * 4;
+  }
+  return Math.ceil(need) * 4;
 };
 
 /** Vertical bars as an inline SVG. No script, no external library; sizes are attributes so CSP can stay strict. */

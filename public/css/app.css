@@ -540,7 +540,7 @@ form.plain {
   background: var(--info-bg);
   color: var(--info);
 }
-.notice strong {
+.notice > div > strong {
   display: block;
 }
 
@@ -1119,5 +1119,24 @@ legend {
 @media print {
   .page-break-group + .page-break-group {
     break-before: page;
+  }
+}
+
+@media (max-width: 560px) {
+  .scan-input {
+    flex-wrap: wrap;
+  }
+  .scan-input input {
+    flex: 1 1 100%;
+  }
+  .scan-input .btn {
+    flex: 1;
+  }
+  .scan-card .scan-input input {
+    font-size: 1.3rem;
+  }
+  .userbox {
+    width: 100%;
+    justify-content: space-between;
   }
 }

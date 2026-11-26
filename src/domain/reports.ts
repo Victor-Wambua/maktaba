@@ -60,7 +60,8 @@ export function overdueByClass(db: Db, today: string): OverdueGroup[] {
     g.accruedKes += loan.accruedKes;
     groups.set(key, g);
   }
-  return [...groups.values()];
+  // Staff and community members have no class: list them after the classes.
+  return [...groups.values()].sort((a, b) => Number(a.className === 'No class') - Number(b.className === 'No class'));
 }
 
 // ---- Popularity and activity ---------------------------------------------------------------------------------
