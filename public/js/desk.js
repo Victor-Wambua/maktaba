@@ -53,9 +53,10 @@
     }
   }
 
+  // Never select() the text here: a scanner may already be typing the next code while the last response
+  // arrives, and selecting would let its next character overwrite what has been typed so far.
   function focusScan() {
-    input.focus();
-    input.select();
+    if (document.activeElement !== input) input.focus();
   }
 
   if (soundBtn) {

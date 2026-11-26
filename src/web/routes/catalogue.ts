@@ -111,13 +111,13 @@ function bookForm(
   const v = (k: string, fallback: unknown = '') =>
     o.values && k in o.values ? String(o.values[k]) : String(fallback ?? '');
   return html` ${
-      o.error
-        ? html`<div class="notice error" role="alert">
+    o.error
+      ? html`<div class="notice error" role="alert">
             ${icons.alert}
             <div>${o.error}</div>
           </div>`
-        : ''
-    }
+      : ''
+  }
     <form method="post" action="${action}" class="card" data-once>
       <h2>Book details</h2>
       <div class="form-grid">
@@ -237,14 +237,14 @@ export function registerCatalogueRoutes(app: FastifyInstance): void {
       return reply.type('text/html; charset=utf-8').send(fragment.value);
     const canEdit = can(req.user!.role, 'catalogue.edit');
     const body = html` ${pageHead('Catalogue', {
-        actions: canEdit
-          ? html`<a class="btn" href="/catalogue/new">${icons.plus} Add a book</a
+      actions: canEdit
+        ? html`<a class="btn" href="/catalogue/new">${icons.plus} Add a book</a
               ><a class="btn secondary" href="/catalogue/import">${icons.upload} Import CSV</a
               ><a class="btn secondary" href="/catalogue/export.csv"
                 >${icons.download} Export CSV</a
               >`
-          : html``,
-      })}
+        : html``,
+    })}
       <form method="get" action="/catalogue" role="search" class="card">
         <label for="q" class="sr-only">Search title, author, subject or ISBN</label>
         <div class="scan-input">
@@ -605,14 +605,14 @@ export function registerCatalogueRoutes(app: FastifyInstance): void {
     const history = copyLoanHistory(db, book.id, 10);
     const canEdit = can(role, 'catalogue.edit');
     const body = html` ${pageHead(book.title, {
-        crumbs: html`<a href="/catalogue">Catalogue</a>`,
-        actions: canEdit
-          ? html`<a class="btn secondary" href="/catalogue/${book.id}/edit">Edit details</a
+      crumbs: html`<a href="/catalogue">Catalogue</a>`,
+      actions: canEdit
+        ? html`<a class="btn secondary" href="/catalogue/${book.id}/edit">Edit details</a
               ><a class="btn secondary" href="/catalogue/labels?book=${book.id}"
                 >${icons.print} Labels</a
               >`
-          : html``,
-      })}
+        : html``,
+    })}
       <div class="grid cols-2">
         <section class="card">
           <dl class="kv">

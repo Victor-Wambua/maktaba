@@ -541,7 +541,7 @@ describe('members, cards and money over HTTP', () => {
       url: '/settings/calendar?date=2026-02-02&days=14',
       headers: { cookie: c },
     });
-    assert.match(res.body, /due <strong>Mon 23 Feb 2026<\/strong>/);
+    assert.match(res.body, /due\s+<strong>Mon 23 Feb 2026<\/strong>/);
     assert.match(res.body, /Half-term/);
   });
 

@@ -46,9 +46,9 @@ export function registerHomeRoutes(app: FastifyInstance): void {
       : [];
 
     const body = html` ${pageHead(`Welcome back, ${user.display_name.split(' ')[0]}`, {
-        actions: html`${can(user.role, 'desk.use') ? html`<a class="btn lg" href="/desk">${icons.scan} Open the desk</a>` : ''}
+      actions: html`${can(user.role, 'desk.use') ? html`<a class="btn lg" href="/desk">${icons.scan} Open the desk</a>` : ''}
         ${can(user.role, 'catalogue.edit') ? html`<a class="btn secondary lg" href="/catalogue/new">${icons.plus} Add a book</a>` : ''}`,
-      })}
+    })}
       <div class="grid cols-4">
         <a class="card stat" href="/reports/overdue"
           ><span class="value num">${overdue.length}</span>

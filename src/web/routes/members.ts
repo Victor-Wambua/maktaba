@@ -139,13 +139,13 @@ export function registerMemberRoutes(app: FastifyInstance): void {
     const v = (k: string, d: unknown = '') =>
       values && k in values ? String(values[k]) : String(d ?? '');
     return html`${
-        error
-          ? html`<div class="notice error" role="alert">
+      error
+        ? html`<div class="notice error" role="alert">
               ${icons.alert}
               <div>${error}</div>
             </div>`
-          : ''
-      }
+        : ''
+    }
       <form class="card" method="post" action="${action}" data-once>
         <div class="form-grid">
           ${field('Full name', 'name', { value: v('name', m.name), required: true, autofocus: true, autocomplete: 'off' })}
@@ -393,13 +393,13 @@ export function registerMemberRoutes(app: FastifyInstance): void {
       : html`<p class="muted">No fines on record.</p>`;
 
     const body = html` ${pageHead(m.name, {
-        crumbs: html`<a href="/members">Members</a>`,
-        actions: html`${canEdit ? html`<a class="btn secondary" href="/members/${m.id}/edit">Edit</a>` : ''}<a
+      crumbs: html`<a href="/members">Members</a>`,
+      actions: html`${canEdit ? html`<a class="btn secondary" href="/members/${m.id}/edit">Edit</a>` : ''}<a
             class="btn secondary"
             href="/members/cards?member=${m.id}"
             >${icons.print} Card</a
           >`,
-      })}
+    })}
       <div class="grid cols-2">
         <section class="card">
           <dl class="kv">

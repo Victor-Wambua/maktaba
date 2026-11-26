@@ -60,13 +60,13 @@ export function registerAdminRoutes(app: FastifyInstance): void {
   const generalForm = (error?: string): Safe => {
     const s = loadSettings(db);
     return html`${
-        error
-          ? html`<div class="notice error" role="alert">
+      error
+        ? html`<div class="notice error" role="alert">
               ${icons.alert}
               <div>${error}</div>
             </div>`
-          : ''
-      }
+        : ''
+    }
       <form method="post" action="/settings" class="card" data-once>
         <h2>Library</h2>
         <div class="form-grid">
