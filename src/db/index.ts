@@ -43,11 +43,13 @@ function stmt(db: Db, sql: string): StatementSync {
 
 /** Parameterised query helpers. Every value goes through a bound parameter, never string concatenation. */
 export function all<T = Record<string, unknown>>(db: Db, sql: string, ...params: Param[]): T[] {
-  return stmt(db, sql).all(...params) as T[];
+  // node:sqlite returns null-prototype rows; copy to plain objects so they behave like ordinary data.
+  return (stmt(db, sql).all(...params) as object[]).map((r) => ({ ...r })) as T[];
 }
 
 export function get<T = Record<string, unknown>>(db: Db, sql: string, ...params: Param[]): T | undefined {
-  return stmt(db, sql).get(...params) as T | undefined;
+  const row = stmt(db, sql).get(...params);
+  return row === undefined ? undefined : ({ ...row } as T);
 }
 
 export function run(db: Db, sql: string, ...params: Param[]): { changes: number; id: number } {

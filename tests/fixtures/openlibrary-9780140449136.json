@@ -1,0 +1,16 @@
+{
+  "ISBN:9780140449136": {
+    "url": "http://openlibrary.org/books/OL23140636M/Crime_and_punishment",
+    "key": "/books/OL23140636M",
+    "title": "Crime and punishment",
+    "authors": [{ "url": "http://openlibrary.org/authors/OL22242A/Fiodor_Dostoievski", "name": "Fiodor Dostoievski" }],
+    "number_of_pages": 671,
+    "publishers": [{ "name": "Penguin" }],
+    "publish_date": "2003",
+    "subjects": [
+      { "name": "English Translations", "url": "https://openlibrary.org/subjects/english_translations" },
+      { "name": "Russian literature", "url": "https://openlibrary.org/subjects/russian_literature" },
+      { "name": "Fiction", "url": "https://openlibrary.org/subjects/fiction" }
+    ]
+  }
+}
