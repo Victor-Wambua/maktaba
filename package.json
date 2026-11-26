@@ -1,0 +1,43 @@
+{
+  "name": "maktaba",
+  "version": "0.1.0",
+  "description": "A lightweight library system for schools, churches and community libraries.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Victor Wambua",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.ts",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.ts",
+    "seed": "node --disable-warning=ExperimentalWarning src/seed/seed.ts",
+    "demo": "npm run seed && MAKTABA_TODAY=2026-09-22 npm start",
+    "user:add": "node --disable-warning=ExperimentalWarning scripts/user-add.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start:dist": "node --disable-warning=ExperimentalWarning dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^9.0.2",
+    "@fastify/multipart": "^10.1.9",
+    "@fastify/static": "^10.1.12",
+    "fastify": "^5.12.8",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.15.0",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}
