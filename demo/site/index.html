@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="A static demo of Maktaba, a school library desk. It runs the real application code in your browser, on invented data."
+    />
+    <title>Maktaba demo: the library desk in your browser</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="site.css" />
+    <script src="landing.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="banner" role="region" aria-label="About this demo">
+      <p>
+        <strong>Static demo.</strong> Runs in your browser on invented data; nothing is sent
+        anywhere. The real project is a Fastify and SQLite web server:
+        <a href="https://github.com/Victor-Wambua/maktaba">repository and README</a>.
+      </p>
+    </div>
+    <header class="site-head">
+      <div class="wrap head-row">
+        <a class="brand" href="./">
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
+            <rect x="1.5" y="1.5" width="29" height="29" rx="8" class="logo-bg" />
+            <path
+              d="M7 9.5c3-1.3 6-1 9 1 3-2 6-2.3 9-1v13c-3-1.3-6-1-9 1-3-2-6-2.3-9-1z"
+              fill="none"
+              class="logo-fg"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            />
+            <path d="M16 10.5v13" class="logo-fg" stroke-width="1.6" />
+            <path d="M21 8.5v6.5l2-1.5 2 1.5V9.2" fill="#e8a33d" />
+          </svg>
+          <span>Maktaba</span>
+        </a>
+        <nav aria-label="On this page">
+          <a href="#try">Try this</a>
+          <a href="#how">How it works</a>
+          <a href="#run">Run the real thing</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="wrap hero" aria-labelledby="top">
+        <div class="hero-text">
+          <h1 id="top">Maktaba</h1>
+          <p class="lede">
+            A library desk for schools, churches and community libraries that still keep the loan
+            register in a notebook. Scan a card, scan a book, done. Due dates and fines follow the
+            school calendar, so a holiday is never counted as late.
+          </p>
+          <p class="start">
+            <a class="btn" href="app/desk" data-start>Open the library desk</a>
+            <a class="btn quiet" href="app/reports/overdue" data-start>See the overdue list</a>
+          </p>
+          <p id="status" class="status" role="status">Preparing the sample library…</p>
+        </div>
+        <figure class="worked">
+          <figcaption>
+            <strong>One fine, worked out by the real code.</strong> A book due Fri 16 Oct comes back
+            on Wed 21 Oct.
+          </figcaption>
+          <!--DATE-STRIP-->
+        </figure>
+      </section>
+
+      <section class="wrap band" id="try" aria-labelledby="try-h">
+        <h2 id="try-h">Try this</h2>
+        <div class="band-body">
+          <p class="note">
+            The first time you open the app it signs you in as the sample librarian. Everything you
+            change is saved in this browser only.
+          </p>
+          <ol class="steps">
+            <li>
+              <h3>Lend two books</h3>
+              <p>
+                Open the <a href="app/desk" data-start>desk</a>. In the scanner simulator press
+                <em>Play: lend two books</em>. It types card <span class="mono">M00005</span>, then
+                <span class="mono">B000005</span> and <span class="mono">B000007</span> into the
+                scan box, the way a USB scanner would. Read the due date on the green message.
+              </p>
+            </li>
+            <li>
+              <h3>Return a late book</h3>
+              <p>
+                Press <em>Play: return an overdue book</em>. Scanning a book on its own returns it.
+                The desk says how many open days late it was and the fine. Peter Barasa's record
+                shows the fine in his ledger.
+              </p>
+            </li>
+            <li>
+              <h3>Move the clock</h3>
+              <p>
+                Open <em>Demo controls</em>, choose <em>Tue 6 Oct</em> and lend a book. Fourteen
+                days later is Tue 20 Oct, Mashujaa Day, so the due date moves to Wed 21 Oct. Then
+                jump across that holiday and watch the
+                <a href="app/reports/overdue" data-start>overdue list</a>: open days late go up by
+                one over the closed day, not two.
+              </p>
+            </li>
+            <li>
+              <h3>Read the reports</h3>
+              <p>
+                <a href="app/reports/overdue" data-start>Overdue</a> with printable reminder slips
+                per class, <a href="app/reports/popular" data-start>most borrowed</a>,
+                <a href="app/reports/activity" data-start>reading activity</a>,
+                <a href="app/reports/never-borrowed" data-start>never borrowed</a> and the
+                <a href="app/reports/term" data-start>end-of-term summary</a>.
+              </p>
+            </li>
+            <li>
+              <h3>Add a book and a member</h3>
+              <p>
+                <a href="app/catalogue/new" data-start>Add a book</a> with a few copies, then
+                <a href="app/members/new" data-start>add a member</a>. The new barcodes work at the
+                desk straight away, and the card prints with a QR code.
+              </p>
+            </li>
+            <li>
+              <h3>Use only the keyboard</h3>
+              <p>
+                The desk puts the cursor in the scan box. Type a code and press Enter, or press Tab
+                to a sample code and press Enter. Esc clears the current member. Everything else is
+                reachable with Tab.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="wrap band" id="how" aria-labelledby="how-h">
+        <h2 id="how-h">How this demo works</h2>
+        <div class="band-body prose">
+          <p>
+            <strong>Approach: the real application code runs in your browser.</strong> This is the
+            repository's own server, with its routes, page templates, database schema, rules and
+            seed generator, running unmodified inside a service worker on this page. There is no
+            server behind it.
+          </p>
+          <h3>What is real</h3>
+          <ul>
+            <li>
+              Everything under <span class="mono">src/domain</span> (loans, holds, fines, the school
+              calendar, reports, search, CSV import) and <span class="mono">src/web</span> (routes
+              and HTML templates), unchanged.
+            </li>
+            <li>
+              The database: SQLite compiled to WebAssembly, with the real schema, transactions, the
+              FTS5 search index and the typo-tolerant search.
+            </li>
+            <li>
+              The sample library, {{BOOKS}} titles, {{MEMBERS}} members and three terms of loans,
+              made by the repository's seed code. The front end is the repository's CSS, htmx and
+              <span class="mono">desk.js</span>, and the page security headers are sent as in the
+              real server.
+            </li>
+            <li>
+              Password hashing: signing in on the sign-in page runs scrypt in JavaScript against the
+              hashes in the sample database.
+            </li>
+          </ul>
+          <h3>What is simulated</h3>
+          <ul>
+            <li>
+              The server and the network. A small in-page router replaces Fastify, and the service
+              worker answers requests that would have gone to a server.
+            </li>
+            <li>
+              The clock. Today is a date you can change. The real server uses the date in Nairobi.
+            </li>
+            <li>
+              The scanner. The buttons type characters into the scan box a few milliseconds apart
+              and press Enter. No physical scanner has been tried with this project.
+            </li>
+            <li>
+              Cookies. Browsers hide cookies from service workers, so the demo keeps the session
+              cookie in its own store. The <em>Who is signed in</em> control skips the password as a
+              shortcut.
+            </li>
+          </ul>
+          <h3>What this does not show</h3>
+          <ul>
+            <li>
+              Cross-site request protection and login throttling over a real network. The demo marks
+              every request as same-origin, so those checks are not tested here.
+            </li>
+            <li>
+              Several desks at once, backups, and the optional Open Library lookup, which is off.
+            </li>
+          </ul>
+          <h3>Where your changes live</h3>
+          <p>
+            In this browser's IndexedDB, nothing else. Clearing site data or pressing
+            <em>Reset demo data</em> brings back the sample library. If the demo is updated, saved
+            data from the older version is dropped. After the first visit the demo works offline.
+          </p>
+        </div>
+      </section>
+
+      <section class="wrap band" id="signin" aria-labelledby="signin-h">
+        <h2 id="signin-h">Sign-in details</h2>
+        <div class="band-body prose">
+          <p>
+            Signing out shows the real sign-in page. These accounts and passwords are invented and
+            also appear in the README.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Username</th>
+                <th scope="col">Password</th>
+                <th scope="col">Can do</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">admin</td>
+                <td class="mono">maktaba-demo-admin</td>
+                <td>Everything, including settings and the audit log</td>
+              </tr>
+              <tr>
+                <td class="mono">librarian</td>
+                <td class="mono">maktaba-demo-librarian</td>
+                <td>Catalogue, members, fines, reports, shelf check</td>
+              </tr>
+              <tr>
+                <td class="mono">assistant</td>
+                <td class="mono">maktaba-demo-assistant</td>
+                <td>The circulation desk and read-only lookups</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="wrap band" id="run" aria-labelledby="run-h">
+        <h2 id="run-h">Run the real thing</h2>
+        <div class="band-body prose">
+          <p>Needs Node 22.18 or newer. No other services; the database is one SQLite file.</p>
+          <pre><code>git clone https://github.com/Victor-Wambua/maktaba.git
+cd maktaba
+npm ci
+npm run seed
+MAKTABA_TODAY=2026-09-22 npm start</code></pre>
+          <p>
+            Then open <span class="mono">http://127.0.0.1:4260</span>. The
+            <a href="https://github.com/Victor-Wambua/maktaba#readme">README</a> covers setting up a
+            real library, and the
+            <a href="https://github.com/Victor-Wambua/maktaba/blob/main/docs/CASE-STUDY.md"
+              >case study</a
+            >
+            explains the design choices.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <div class="wrap">
+        <p>
+          Built by Victor Wambua. MIT licence.
+          <a href="demo/NOTICES.txt">Third-party notices</a>
+          ·
+          <a href="https://github.com/Victor-Wambua/maktaba">Source on GitHub</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

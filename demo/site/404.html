@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Starting the Maktaba demo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font: 1rem/1.55 system-ui, sans-serif;
+        max-width: 38rem;
+        margin: 4rem auto;
+        padding: 0 1rem;
+      }
+      h1 {
+        font: 1.6rem/1.2 'Iowan Old Style', Palatino, Georgia, serif;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">Starting the demo</h1>
+      <p id="msg" role="status">Setting up the sample library in this browser…</p>
+      <p><a href="/maktaba/">Go to the demo home page</a></p>
+    </main>
+    <script>
+      // A deep link opened before the demo's service worker was installed lands here. Install it, then try
+      // the same address again, once.
+      (function () {
+        var msg = document.getElementById('msg');
+        var key = 'maktaba-demo-retry:' + location.pathname;
+        function give_up(text) {
+          document.getElementById('title').textContent = 'Page not found';
+          msg.textContent = text;
+        }
+        if (!('serviceWorker' in navigator)) {
+          return give_up('This browser does not support service workers, which the demo needs.');
+        }
+        var tried = null;
+        try {
+          tried = sessionStorage.getItem(key);
+        } catch (e) {
+          /* storage blocked */
+        }
+        if (tried) return give_up('There is nothing at this address.');
+        navigator.serviceWorker
+          .register('/maktaba/sw.js', { scope: '/maktaba/' })
+          .then(function () {
+            return navigator.serviceWorker.ready;
+          })
+          .then(function () {
+            try {
+              sessionStorage.setItem(key, '1');
+            } catch (e) {
+              /* storage blocked */
+            }
+            location.reload();
+          })
+          .catch(function () {
+            give_up('The demo could not start here. Private windows often block service workers.');
+          });
+      })();
+    </script>
+  </body>
+</html>

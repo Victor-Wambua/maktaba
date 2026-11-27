@@ -9,11 +9,26 @@ Scan a card, scan a book, done. Due dates and fines follow the school calendar, 
 ![Node 22 | 24](https://img.shields.io/badge/node-22%20%7C%2024-339933)
 ![SQLite FTS5](https://img.shields.io/badge/SQLite-FTS5-003b57)
 
+**Live demo: <https://victor-wambua.github.io/maktaba/>** (runs in your browser on invented data, nothing is sent anywhere)
+
 ![The circulation desk after scanning a late return](docs/screenshots/desk-late-return.png)
 
 > **Status:** portfolio build. It runs locally with synthetic sample data. It has **not** been used in a real library and
 > has **not** been tried with a physical barcode scanner; the scan flow is tested with simulated keystrokes (see [Testing](#testing)).
 > _Maktaba_ is Swahili for "library".
+
+## Live demo
+
+The [demo](https://victor-wambua.github.io/maktaba/) is the real application running in your browser, with no server behind it (approach: real code, not a re-implementation).
+A service worker answers the page's requests with this repository's own routes, templates and domain code (`src/`, unmodified); the database is SQLite compiled to WebAssembly (FTS5 included),
+loaded with the output of the repository's seed code. A small in-page router stands in for Fastify, and `node:crypto` and `node:sqlite` have browser stand-ins in `demo/src/shims/`.
+`tests` compare those stand-ins with the Node originals (search, reports, fines, scrypt, SHA-256).
+
+Simulated: the server and network, the clock (you choose today's date), the scanner (buttons type codes into the scan box at scanner speed), and cookies (kept in the demo's own store).
+Not exercised: the cross-site request check and login throttling (every request is marked same-origin), several desks at once. Your changes stay in this browser; **Reset demo data** restores the sample library.
+Build and test it with `npm run demo:test` (build into `demo/dist`, then Playwright); `npm run demo:build` and `npm run demo:serve` to look at it at <http://127.0.0.1:8981/maktaba/>.
+
+![The demo's overdue list, after moving the date past Mashujaa Day](docs/screenshots/demo-overdue-after-holiday.png)
 
 ## The problem
 
@@ -141,6 +156,7 @@ src/
 public/        css, desk.js, vendored htmx 2.0.11 (0BSD)
 tests/         unit + HTTP tests        e2e/  Playwright specs and a throwaway server
 docs/          CASE-STUDY.md, screenshots
+demo/          the static demo: landing page, service worker build, browser stand-ins, tests
 ```
 
 ## Configuration
@@ -155,6 +171,12 @@ docs/          CASE-STUDY.md, screenshots
 | `MAKTABA_TODAY`          | empty             | Demo clock, `YYYY-MM-DD`                                                              |
 
 Fine rules, borrowing limits, hold days and the calendar are edited in the app under Admin. See `.env.example`.
+
+## Design notes (demo)
+
+The demo adds a banner with the date, role and reset controls, and on the desk a scanner simulator whose sample codes are described from the current data. It folds away after a scan so the result stays in view,
+and starts closed on phones. Controls have visible labels and targets of at least 40 px, the simulator works with Tab and Enter, and light, dark and reduced-motion settings are followed. The landing page's worked fine example is computed
+by `computeOverdueFine` at build time, not typed in.
 
 ## Status and roadmap
 
