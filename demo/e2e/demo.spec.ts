@@ -199,7 +199,7 @@ test('keyboard only: Tab reaches a sample code and Enter scans it', async () => 
   await page.locator('#scan').focus();
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
-    const code = await page.evaluate(() => document.activeElement?.getAttribute('data-scan'));
+    const code = await page.locator(':focus').getAttribute('data-scan');
     if (code === 'M00105') break;
   }
   await expect(page.locator('[data-scan="M00105"]')).toBeFocused();
